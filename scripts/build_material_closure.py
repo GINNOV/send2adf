@@ -84,7 +84,7 @@ def _cmake_paths(path: Path, send2adf: Path, root: Path) -> set[Path]:
         if candidate.exists() and _inside(candidate.resolve(), root):
             candidates.add(candidate.resolve())
     for token in FILE_TOKEN.findall(text):
-        candidate = _resolve_token(token, path.parent, (send2adf, root / "Tools"))
+        candidate = _resolve_token(token, path.parent, (root,))
         if candidate is not None:
             candidates.add(candidate)
     for directory in SUBDIRECTORY.findall(text):
@@ -123,15 +123,14 @@ def _python_paths(path: Path, roots: tuple[Path, ...]) -> set[Path]:
     return candidates
 
 
-def canonical_build_materials(amiga_root: Path) -> frozenset[str]:
-    root = amiga_root.resolve()
-    send2adf = root / "Tools/send2adf"
+def canonical_build_materials(repo_root: Path) -> frozenset[str]:
+    root = repo_root.resolve()
+    send2adf = root
     search_roots = (
-        root / "Tools",
-        send2adf,
+        root,
         send2adf / "tests",
-        root / "Tools/build-support/adflib",
-        root / "Tools/build-support/adflib/tests",
+        root / "build-support/adflib",
+        root / "build-support/adflib/tests",
     )
     found: set[Path] = set()
     queue: deque[Path] = deque()
@@ -157,6 +156,6 @@ def canonical_build_materials(amiga_root: Path) -> frozenset[str]:
         for candidate in discovered:
             _add_path(candidate, root, found, queue)
     relative = frozenset(path.relative_to(root).as_posix() for path in found)
-    if not relative or "Tools/send2adf/CMakeLists.txt" not in relative:
+    if not relative or "CMakeLists.txt" not in relative:
         raise BuildMaterialClosureError("canonical build-material closure is empty")
     return relative

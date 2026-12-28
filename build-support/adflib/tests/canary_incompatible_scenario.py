@@ -60,7 +60,7 @@ def run_incompatible_scenario(consumer_contract: Path = CONSUMER_CONTRACT) -> In
                 "EVENT_NAME": "workflow_dispatch",
                 "EVENT_SHA": trusted_sha,
                 "TRUSTED_SHA": trusted_sha,
-                "WORKFLOW_REF": "GINNOV/littlethings/.github/workflows/adflib-canary.yml@master",
+                "WORKFLOW_REF": "GINNOV/send2adf/.github/workflows/adflib-canary.yml@master",
                 "WORKFLOW_SHA": trusted_sha,
                 "FIXTURE": "incompatible-master",
                 "VERIFICATION_NONCE": nonce,
@@ -81,7 +81,7 @@ def run_incompatible_scenario(consumer_contract: Path = CONSUMER_CONTRACT) -> In
                 "CHANNEL": "canary",
                 "COMPATIBILITY_FIXTURE": authorized.get("compatibility_fixture", ""),
                 "TRUSTED_SHA": trusted_sha,
-                "WORKFLOW_REF": f"GINNOV/littlethings/.github/workflows/adflib-canary.yml@{trusted_sha}",
+                "WORKFLOW_REF": f"GINNOV/send2adf/.github/workflows/adflib-canary.yml@{trusted_sha}",
                 "OUTPUT_FILE": str(route_output),
             },
         )

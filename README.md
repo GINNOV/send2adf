@@ -8,13 +8,12 @@ macOS arm64, macOS x86_64, and Linux x86_64.
 
 CMake 3.24 or newer, Python 3.11 or newer, a C99 compiler, and network access
 for the first verified dependency staging are required. ADFlib is not installed
-globally and is never selected from a user or system prefix. Both consumers use
-`Amiga/Tools/build-support/adflib/ADFlibDependency.cmake`; CMake verifies the
+globally and is never selected from a user or system prefix. Builds use `build-support/adflib/ADFlibDependency.cmake`; CMake verifies the
 commit-addressed archive, reviewed Git tree, transport digest, materialized
 tree, patch digest, and immutable configuration before building a private
 static library.
 
-From `Amiga/Tools/send2adf`, configure, build, and test with `cmake --preset ci`,
+From the repository root, configure, build, and test with `cmake --preset ci`,
 `cmake --build --preset ci`, and `ctest --preset ci --output-on-failure`.
 Equivalent Make targets are `make build`, `make test`, and `make help`.
 Sanitizer presets are `asan` and `asan-ubsan`. `make install` always rebuilds
@@ -22,7 +21,6 @@ the `production` preset, which rejects test manifest overrides and canary input.
 
 <!-- documented-command -->
 ```bash
-cd Amiga/Tools/send2adf
 make help
 ```
 

@@ -42,7 +42,7 @@ class GitHubAPI(MutationAPI):
     def __init__(self, repository: str, worktree: Path, socket_path: str, app_id: int) -> None:
         self.repository = repository; self.worktree = worktree; self.socket_path = socket_path; self.app_id = app_id
         self.remote = f"https://github.com/{repository}.git"
-        self.git_env = {**os.environ, "ADFLIB_ASKPASS_SOCKET": socket_path, "GIT_ASKPASS": str(worktree / "Amiga/Tools/build-support/adflib/adflib_git_askpass.py"), "GIT_TERMINAL_PROMPT": "0"}
+        self.git_env = {**os.environ, "ADFLIB_ASKPASS_SOCKET": socket_path, "GIT_ASKPASS": str(worktree / "build-support/adflib/adflib_git_askpass.py"), "GIT_TERMINAL_PROMPT": "0"}
 
     def _token(self) -> bytearray:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
@@ -53,7 +53,7 @@ class GitHubAPI(MutationAPI):
         try:
             data = None if payload is None else json.dumps(payload, separators=(",", ":")).encode()
             prefix = f"https://api.github.com/repos/{self.repository}" if repository_endpoint else "https://api.github.com"
-            request = urllib.request.Request(f"{prefix}{endpoint}", data=data, method=method, headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token.decode()}", "User-Agent": "littlethings-adflib-updater/2"})
+            request = urllib.request.Request(f"{prefix}{endpoint}", data=data, method=method, headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token.decode()}", "User-Agent": "send2adf-adflib-updater/2"})
             with urllib.request.urlopen(request, timeout=60) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:

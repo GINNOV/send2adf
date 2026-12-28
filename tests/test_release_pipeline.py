@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Tools/send2adf/tests/test_release_pipeline.py --case local-success
+# python3 tests/test_release_pipeline.py --case local-success
 
 from __future__ import annotations
 
@@ -20,29 +20,28 @@ import tempfile
 from pathlib import Path
 from typing import Final
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from Tools.send2adf.scripts.package_release import (
+from scripts.package_release import (
     adflib_source_name,
     adflib_transport_name,
     parse_manifest,
 )
-from Tools.send2adf.scripts.release_archive import (
+from scripts.release_archive import (
     ArchiveEntry,
     read_archive_entries,
     write_tar_gz,
 )
-from Tools.send2adf.tests.artifact_receipt_cases import run_receipt_cases
-from Tools.send2adf.tests.release_stateful_fake import run_stateful_case
+from tests.artifact_receipt_cases import run_receipt_cases
+from tests.release_stateful_fake import run_stateful_case
 
 SEND2ADF_ROOT: Final = Path(__file__).resolve().parents[1]
-AMIGA_ROOT: Final = SEND2ADF_ROOT.parents[1]
-REPOSITORY_ROOT: Final = AMIGA_ROOT.parent
+REPOSITORY_ROOT: Final = SEND2ADF_ROOT
 PACKAGE: Final = SEND2ADF_ROOT / "scripts/package_release.py"
 VERIFY: Final = SEND2ADF_ROOT / "scripts/verify_release.py"
 AUTHORITY: Final = SEND2ADF_ROOT / "scripts/release_authority.py"
 VALID_LEGAL: Final = SEND2ADF_ROOT / "tests/fixtures/package-licenses-valid"
-ADFLIB_ARTIFACTS: Final = AMIGA_ROOT / ".artifacts/adflib"
+ADFLIB_ARTIFACTS: Final = SEND2ADF_ROOT / ".artifacts/adflib"
 SHA: Final = "84969d0bfe90d54d5f1fe5387ea64560a1e88f22"
 VERSION: Final = "1.5.0"
 EPOCH: Final = "1785765600"
@@ -64,7 +63,7 @@ def package_pair(output: Path, repository: Path) -> tuple[Path, Path]:
     empty_cache.mkdir()
     environment = {**os.environ, "HOME": str(empty_home), "XDG_CACHE_HOME": str(empty_cache), "PYTHONPYCACHEPREFIX": str(output / "pycache")}
     source = output / f"send2adf-{VERSION}-source.tar.gz"
-    identity = parse_manifest(repository / "Amiga/Tools/build-support/adflib/ADFlibDependency.cmake")
+    identity = parse_manifest(repository / "build-support/adflib/ADFlibDependency.cmake")
     commit = identity["commit"]
     source_command = [
         sys.executable, str(PACKAGE), "source", "--repository-root", str(repository),
@@ -99,19 +98,19 @@ def validate_disconnected_source_builds(source: Path, output: Path) -> None:
     if len(roots) != 1:
         raise AssertionError("source archive does not have exactly one root")
     source_root = roots[0]
-    manifest = source_root / "Tools/build-support/adflib/ADFlibDependency.cmake"
+    manifest = source_root / "build-support/adflib/ADFlibDependency.cmake"
     manifest_values: dict[str, str] = {}
     for line in manifest.read_text(encoding="utf-8").splitlines():
         if line.startswith("set(ADFLIB_") and ' "' in line and line.endswith('")'):
             name, value = line[4:-2].split(' "', 1)
             manifest_values[name] = value
     adflib_source = source_root / f"ADFlib-{manifest_values['ADFLIB_TAG']}"
-    network_denied = source_root / "Tools/build-support/adflib/tests/run_network_denied.py"
+    network_denied = source_root / "build-support/adflib/tests/run_network_denied.py"
     for testing in ("ON", "OFF"):
         build = output / f"disconnected-build-testing-{testing.lower()}"
         configure = run([
             sys.executable, str(network_denied), "--", "cmake",
-            "-S", str(source_root / "Tools/send2adf"), "-B", str(build),
+            "-S", str(source_root), "-B", str(build),
             "-DFETCHCONTENT_FULLY_DISCONNECTED=ON",
             f"-DFETCHCONTENT_SOURCE_DIR_ADF={adflib_source}",
             f"-DBUILD_TESTING={testing}",
@@ -125,7 +124,7 @@ def validate_disconnected_source_builds(source: Path, output: Path) -> None:
 
 
 def validate_manifest_driven_identity() -> None:
-    canonical = AMIGA_ROOT / "Tools/build-support/adflib/ADFlibDependency.cmake"
+    canonical = REPOSITORY_ROOT / "build-support/adflib/ADFlibDependency.cmake"
     before = canonical.read_text(encoding="utf-8").splitlines()
     after = ALTERNATE_MANIFEST.read_text(encoding="utf-8").splitlines()
     changed = [old for old, new in zip(before, after, strict=True) if old != new]
@@ -181,12 +180,9 @@ def local_success(retain: Path | None = None) -> None:
         second = Path(second_raw)
         first_repository = first / "repository"
         second_repository = second / "repository"
+        ignored = shutil.ignore_patterns(".git", ".artifacts", "build", ".omo", "__pycache__", "package-licenses-*")
         for repository in (first_repository, second_repository):
-            (repository / "Amiga/Tools").mkdir(parents=True)
-            shutil.copy2(REPOSITORY_ROOT / "LICENSE", repository / "LICENSE")
-            ignored = shutil.ignore_patterns("build", ".omo", "__pycache__", "package-licenses-*")
-            shutil.copytree(SEND2ADF_ROOT, repository / "Amiga/Tools/send2adf", ignore=ignored)
-            shutil.copytree(AMIGA_ROOT / "Tools/build-support/adflib", repository / "Amiga/Tools/build-support/adflib", ignore=ignored)
+            shutil.copytree(REPOSITORY_ROOT, repository, ignore=ignored)
         first_source, first_binary = package_pair(first, first_repository)
         second_source, second_binary = package_pair(second, second_repository)
         if first_source.read_bytes() != second_source.read_bytes() or first_binary.read_bytes() != second_binary.read_bytes():

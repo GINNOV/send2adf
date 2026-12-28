@@ -17,7 +17,7 @@ else:
 MANIFEST_PATTERN: Final = re.compile(r'^set\((ADFLIB_[A-Z0-9_]+) "([^"]*)"\)$')
 HEX40: Final = re.compile(r"[0-9a-f]{40}")
 HEX64: Final = re.compile(r"[0-9a-f]{64}")
-REGULARIZATION_RELATIVE: Final = "Tools/build-support/adflib/regularization/reviewed-symlinks.json"
+REGULARIZATION_RELATIVE: Final = "build-support/adflib/regularization/reviewed-symlinks.json"
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,15 +238,18 @@ def validate_transport_archive(contract: TransportContract) -> None:
 
 
 def validate_packaging_materials(source_root: Path) -> None:
-    amiga_root = Path(__file__).resolve().parents[3]
-    expected = canonical_build_materials(amiga_root)
+    repo_root = Path(__file__).resolve().parents[1]
+    expected = canonical_build_materials(repo_root)
     actual = {
-        path.relative_to(source_root).as_posix()
-        for path in (source_root / "Tools").rglob("*")
-        if path.is_file() and path.relative_to(source_root).as_posix() != REGULARIZATION_RELATIVE
+        rel
+        for path in source_root.rglob("*")
+        if path.is_file()
+        and (rel := path.relative_to(source_root).as_posix()) != REGULARIZATION_RELATIVE
+        and rel not in {"LICENSE", "adflib-transport.json"}
+        and not rel.startswith(("ADFlib-", "upstream/"))
     }
     if actual != expected:
         raise AdflibSourceError("packaged build material closure mismatch")
-    comparisons = {(source_root / relative): (amiga_root / relative) for relative in expected}
+    comparisons = {(source_root / relative): (repo_root / relative) for relative in expected}
     if any(packaged.read_bytes() != tracked.read_bytes() for packaged, tracked in comparisons.items()):
         raise AdflibSourceError("packaged build material differs from tracked source")

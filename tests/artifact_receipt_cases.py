@@ -8,15 +8,15 @@ import zipfile
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from Tools.send2adf.scripts import release_artifacts
-from Tools.send2adf.scripts.release_artifacts import (
+from scripts import release_artifacts
+from scripts.release_artifacts import (
     ArtifactReceipt,
     ReceiptError,
     collect_exact,
     load_aggregate,
     seal_receipts,
 )
-from Tools.send2adf.scripts.release_github import JsonValue
+from scripts.release_github import JsonValue
 
 
 def _zip(filename: str, content: bytes) -> bytes:

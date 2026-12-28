@@ -53,7 +53,7 @@ class StableUpdateStateTests(unittest.TestCase):
 
     def test_bootstrap_and_refresh_resume_after_every_mutation_boundary(self) -> None:
         # Given: each possible post-mutation runner-loss boundary in a fresh bootstrap.
-        baseline = FakeGitHub(); candidate = Candidate.fixture(); baseline.runs[200] = RunIdentity(200, "GINNOV/littlethings", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha)
+        baseline = FakeGitHub(); candidate = Candidate.fixture(); baseline.runs[200] = RunIdentity(200, "GINNOV/send2adf", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha)
         promote_candidate(baseline, candidate, 42)
         mutation_boundaries = baseline.mutation_count
         for boundary in range(1, mutation_boundaries + 1):
@@ -74,7 +74,7 @@ class StableUpdateStateTests(unittest.TestCase):
         candidate = Candidate.fixture()
         for boundary in (1, 2):
             with self.subTest(boundary=boundary):
-                api = FakeGitHub(); api.runs[200] = RunIdentity(200, "GINNOV/littlethings", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha, age_hours=25); api.fail_on_mutation = boundary
+                api = FakeGitHub(); api.runs[200] = RunIdentity(200, "GINNOV/send2adf", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha, age_hours=25); api.fail_on_mutation = boundary
                 # When: runner loss leaves a durable lease-only or lease/ref pair and reconciliation starts.
                 with self.assertRaises(CoordinatorError):
                     create_validation_pair(api, candidate, 42, "nonce")
@@ -86,7 +86,7 @@ class StableUpdateStateTests(unittest.TestCase):
 
     def test_supplemental_attestation_rejects_duplicate_and_candidate_substitution(self) -> None:
         # Given: an owned active PR and two otherwise matching supplemental PR-context runs.
-        api = FakeGitHub.owned_active(); candidate = Candidate.fixture(); api.runs[200] = RunIdentity(200, "GINNOV/littlethings", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha)
+        api = FakeGitHub.owned_active(); candidate = Candidate.fixture(); api.runs[200] = RunIdentity(200, "GINNOV/send2adf", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha)
         pr = promote_candidate(api, candidate, 42)
         run = RunIdentity.fixture_supplemental(candidate, pr.number, "1" * 64)
         api.runs[301] = run; api.runs[302] = replace(run, run_id=302)
@@ -110,7 +110,7 @@ class StableUpdateStateTests(unittest.TestCase):
 
     def test_workflow_uses_memory_broker_without_token_in_git_argv(self) -> None:
         # Given: the protected updater workflow and its git credential transport.
-        workflow = Path(__file__).resolve().parents[5] / ".github/workflows/adflib-update.yml"
+        workflow = Path(__file__).resolve().parents[3] / ".github/workflows/adflib-update.yml"
         text = workflow.read_text(encoding="utf-8")
         adapter = (Path(__file__).resolve().parents[1] / "stable_update_github.py").read_text(encoding="utf-8")
         # When: every remote mutation command and credential handoff are inspected.

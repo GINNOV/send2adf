@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Tools/send2adf/scripts/release_authority.py authorize <authority.json>
+# python3 scripts/release_authority.py authorize <authority.json>
 
 from __future__ import annotations
 
@@ -110,12 +110,20 @@ def socket_token(socket_path: str) -> str:
 
 
 def publish_release(arguments: argparse.Namespace) -> None:
-    from Tools.send2adf.scripts.release_api import GitHubReleaseApi
-    from Tools.send2adf.scripts.release_transaction import (
-        RecoveryObservation,
-        ReleaseIdentity,
-        execute_release,
-    )
+    if __package__:
+        from .release_api import GitHubReleaseApi
+        from .release_transaction import (
+            RecoveryObservation,
+            ReleaseIdentity,
+            execute_release,
+        )
+    else:
+        from release_api import GitHubReleaseApi
+        from release_transaction import (
+            RecoveryObservation,
+            ReleaseIdentity,
+            execute_release,
+        )
 
     token = socket_token(arguments.socket)
     identity = ReleaseIdentity(
@@ -133,7 +141,10 @@ def publish_release(arguments: argparse.Namespace) -> None:
 
 
 def main() -> int:
-    from Tools.send2adf.scripts.release_simulation import SimulationError, simulate
+    if __package__:
+        from .release_simulation import SimulationError, simulate
+    else:
+        from release_simulation import SimulationError, simulate
 
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)

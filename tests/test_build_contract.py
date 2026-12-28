@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 test_build_contract.py --case identity --binary ../build/ci/send2adf --manifest ../../build-support/adflib/ADFlibDependency.cmake
+# python3 test_build_contract.py --case identity --binary ../build/ci/send2adf --manifest ../build-support/adflib/ADFlibDependency.cmake
 
 from __future__ import annotations
 
@@ -100,7 +100,7 @@ def bad_hash_case(source: Path) -> int:
     if len(pristine_candidates) != 1:
         print("bad_hash_fixture_requires_connected_cache")
         return 1
-    canonical = source.parent / "build-support/adflib/ADFlibDependency.cmake"
+    canonical = source / "build-support/adflib/ADFlibDependency.cmake"
     with tempfile.TemporaryDirectory(prefix="send2adf-bad-hash-") as temporary_directory:
         temporary = Path(temporary_directory)
         manifest = temporary / "ADFlibDependency.cmake"
@@ -162,7 +162,7 @@ def production_guards_case(source: Path, pristine: Path) -> int:
         if testing_production.returncode == 0 or "production_testing_mode_rejected" not in testing_production.stdout + testing_production.stderr:
             print("production_testing_guard_missing")
             return 1
-        canonical = source.parent / "build-support/adflib/ADFlibDependency.cmake"
+        canonical = source / "build-support/adflib/ADFlibDependency.cmake"
         manifest = temporary / "noncanonical.cmake"
         manifest.write_bytes(canonical.read_bytes())
         noncanonical_production = subprocess.run(
@@ -214,8 +214,8 @@ def production_guards_case(source: Path, pristine: Path) -> int:
 def warm_cache_provenance_case(source: Path, binary: Path, manifest: Path) -> int:
     fields = manifest_fields(manifest)
     expected_url = f"https://codeload.github.com/adflib/ADFlib/tar.gz/{fields['ADFLIB_COMMIT']}"
-    network_denied = source.parent / "build-support/adflib/tests/run_network_denied.py"
-    stager = source.parent / "build-support/adflib/stage_adflib.py"
+    network_denied = source / "build-support/adflib/tests/run_network_denied.py"
+    stager = source / "build-support/adflib/stage_adflib.py"
     with tempfile.TemporaryDirectory(prefix="send2adf-warm-cache-") as temporary_directory:
         artifacts = Path(temporary_directory) / "artifacts"
         cold = subprocess.run(

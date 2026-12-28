@@ -54,11 +54,11 @@ class SchemaGitHubAPI(GitHubAPI):
 def policy_fixture() -> tuple[dict[str, object], dict[str, object]]:
     policy: dict[str, object] = {
         "schema": "adflib-automation-policy/v1",
-        "repository": "GINNOV/littlethings",
+        "repository": "GINNOV/send2adf",
         "receipt": {"signer": "gi-business-adflib-authority", "signature": "fixture-signed-receipt", "payload_sha256": "pending"},
         "approver_team": "adflib-automation-approvers",
         "environment": "adflib-verification",
-        "codeowners": {"paths": ["/.github/workflows/adflib-update.yml", "/Amiga/Tools/build-support/adflib/"], "owner": "@GINNOV/adflib-automation-approvers", "blob_sha": "c" * 40},
+        "codeowners": {"paths": ["/.github/workflows/adflib-update.yml", "/build-support/adflib/"], "owner": "@GINNOV/adflib-automation-approvers", "blob_sha": "c" * 40},
         "app": {"id": 42, "installation_id": 700, "slug": "adflib-automation", "permissions": {"actions": "read", "contents": "write", "pull_requests": "write"}},
         "merge_settings": {"allow_auto_merge": False, "allow_merge_commit": True, "allow_rebase_merge": False, "allow_squash_merge": True, "delete_branch_on_merge": False},
     }
@@ -66,7 +66,7 @@ def policy_fixture() -> tuple[dict[str, object], dict[str, object]]:
     assert isinstance(receipt_policy, dict)
     receipt_policy["payload_sha256"] = policy_payload_sha256(policy)
     snapshot: dict[str, object] = {
-        "repository": "GINNOV/littlethings",
+        "repository": "GINNOV/send2adf",
         "default_branch": "master",
         "trusted_master_sha": "9" * 40,
         "merge_settings": policy["merge_settings"],
@@ -90,24 +90,24 @@ def settings_documents(policy: dict[str, object]) -> dict[str, object]:
     policy_bytes = (json.dumps(policy, sort_keys=True, separators=(",", ":")) + "\n").encode()
     team = "adflib-automation-approvers"
     owner = f"@GINNOV/{team}"
-    codeowners = f"/.github/workflows/adflib-update.yml {owner}\n/Amiga/Tools/build-support/adflib/ {owner}\n".encode()
+    codeowners = f"/.github/workflows/adflib-update.yml {owner}\n/build-support/adflib/ {owner}\n".encode()
     merge_settings = policy["merge_settings"]
     assert isinstance(merge_settings, dict)
     return {
-        "/repos/GINNOV/littlethings": {"full_name": "GINNOV/littlethings", "default_branch": "master", **merge_settings},
-        "/repos/GINNOV/littlethings/git/ref/heads/master": {"ref": "refs/heads/master", "object": {"type": "commit", "sha": "9" * 40}},
-        "/repos/GINNOV/littlethings/actions/permissions/workflow": {"can_approve_pull_request_reviews": False},
+        "/repos/GINNOV/send2adf": {"full_name": "GINNOV/send2adf", "default_branch": "master", **merge_settings},
+        "/repos/GINNOV/send2adf/git/ref/heads/master": {"ref": "refs/heads/master", "object": {"type": "commit", "sha": "9" * 40}},
+        "/repos/GINNOV/send2adf/actions/permissions/workflow": {"can_approve_pull_request_reviews": False},
         f"/orgs/GINNOV/teams/{team}": {"slug": team},
-        "/repos/GINNOV/littlethings/environments/adflib-verification": {"name": "adflib-verification", "protection_rules": [{"type": "required_reviewers", "prevent_self_review": True, "reviewers": [{"type": "Team", "reviewer": {"slug": team}}]}]},
-        f"/repos/GINNOV/littlethings/contents/.github/adflib-automation-policy.json?ref={'9' * 40}": {"encoding": "base64", "content": base64.b64encode(policy_bytes).decode(), "sha": "d" * 40},
-        f"/repos/GINNOV/littlethings/contents/.github/CODEOWNERS?ref={'9' * 40}": {"encoding": "base64", "content": base64.b64encode(codeowners).decode(), "sha": "c" * 40},
-        "/repos/GINNOV/littlethings/rulesets?includes_parents=true": [{"id": 1, "name": "ADFlib master protection"}, {"id": 2, "name": "ADFlib automation namespaces"}, {"id": 3, "name": "ADFlib release tags immutable"}],
-        "/repos/GINNOV/littlethings/rulesets/1": {"id": 1, "name": "ADFlib master protection", "target": "branch", "enforcement": "active", "bypass_actors": [], "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}}, "rules": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": True, "require_last_push_approval": True}}]},
-        "/repos/GINNOV/littlethings/rulesets/2": {"id": 2, "name": "ADFlib automation namespaces", "target": "branch", "enforcement": "active", "bypass_actors": [{"actor_id": 42, "actor_type": "Integration", "bypass_mode": "always"}], "conditions": {"ref_name": {"include": ["refs/heads/deps/adflib-stable", "refs/heads/deps/adflib-leases/**", "refs/heads/deps/adflib-validation/**"], "exclude": []}}, "rules": [{"type": "creation"}, {"type": "update"}, {"type": "deletion"}]},
-        "/repos/GINNOV/littlethings/rulesets/3": {"id": 3, "name": "ADFlib release tags immutable", "target": "tag", "enforcement": "active", "bypass_actors": [], "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}}, "rules": [{"type": "update"}, {"type": "deletion"}]},
+        "/repos/GINNOV/send2adf/environments/adflib-verification": {"name": "adflib-verification", "protection_rules": [{"type": "required_reviewers", "prevent_self_review": True, "reviewers": [{"type": "Team", "reviewer": {"slug": team}}]}]},
+        f"/repos/GINNOV/send2adf/contents/.github/adflib-automation-policy.json?ref={'9' * 40}": {"encoding": "base64", "content": base64.b64encode(policy_bytes).decode(), "sha": "d" * 40},
+        f"/repos/GINNOV/send2adf/contents/.github/CODEOWNERS?ref={'9' * 40}": {"encoding": "base64", "content": base64.b64encode(codeowners).decode(), "sha": "c" * 40},
+        "/repos/GINNOV/send2adf/rulesets?includes_parents=true": [{"id": 1, "name": "ADFlib master protection"}, {"id": 2, "name": "ADFlib automation namespaces"}, {"id": 3, "name": "ADFlib release tags immutable"}],
+        "/repos/GINNOV/send2adf/rulesets/1": {"id": 1, "name": "ADFlib master protection", "target": "branch", "enforcement": "active", "bypass_actors": [], "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}}, "rules": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1, "dismiss_stale_reviews_on_push": True, "require_last_push_approval": True}}]},
+        "/repos/GINNOV/send2adf/rulesets/2": {"id": 2, "name": "ADFlib automation namespaces", "target": "branch", "enforcement": "active", "bypass_actors": [{"actor_id": 42, "actor_type": "Integration", "bypass_mode": "always"}], "conditions": {"ref_name": {"include": ["refs/heads/deps/adflib-stable", "refs/heads/deps/adflib-leases/**", "refs/heads/deps/adflib-validation/**"], "exclude": []}}, "rules": [{"type": "creation"}, {"type": "update"}, {"type": "deletion"}]},
+        "/repos/GINNOV/send2adf/rulesets/3": {"id": 3, "name": "ADFlib release tags immutable", "target": "tag", "enforcement": "active", "bypass_actors": [], "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}}, "rules": [{"type": "update"}, {"type": "deletion"}]},
         "/orgs/GINNOV/installations?per_page=100": {"installations": [{"id": 700, "app_id": 42, "app_slug": "adflib-automation", "permissions": {"actions": "read", "contents": "write", "pull_requests": "write"}}]},
-        "/user/installations/700/repositories?per_page=100": {"repositories": [{"full_name": "GINNOV/littlethings"}]},
-        f"/repos/GINNOV/littlethings/commits/{'9' * 40}": {"commit": {"verification": {"verified": True}}},
+        "/user/installations/700/repositories?per_page=100": {"repositories": [{"full_name": "GINNOV/send2adf"}]},
+        f"/repos/GINNOV/send2adf/commits/{'9' * 40}": {"commit": {"verification": {"verified": True}}},
     }
 
 
@@ -167,7 +167,7 @@ class StableUpdateSecurityTests(unittest.TestCase):
         api = SettingsAPI(bytearray(b"fixture-settings-token"), f"http://{host}:{port}")
         try:
             # When: the production collector normalizes the authenticated responses.
-            snapshot, digest = collect_snapshot(api, "GINNOV/littlethings", policy_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
+            snapshot, digest = collect_snapshot(api, "GINNOV/send2adf", policy_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
             # Then: it emits a validated attestation and authenticates every endpoint request.
             self.assertEqual(len(digest), 64)
             self.assertEqual(snapshot["app"], {"id": 42, "installation_id": 700, "slug": "adflib-automation", "permissions": {"actions": "read", "contents": "write", "pull_requests": "write"}, "merge_permission": False})
@@ -182,26 +182,26 @@ class StableUpdateSecurityTests(unittest.TestCase):
             installation_values[0]["permissions"]["issues"] = "write"
             SettingsHandler.documents[installation_path] = installations
             with self.assertRaises((PolicyError, CollectionError)):
-                collect_snapshot(api, "GINNOV/littlethings", policy_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
+                collect_snapshot(api, "GINNOV/send2adf", policy_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
             for missing_endpoint in original:
                 SettingsHandler.documents = copy.deepcopy(original)
                 del SettingsHandler.documents[missing_endpoint]
                 with self.subTest(missing_endpoint=missing_endpoint), self.assertRaises((CollectionError, PolicyError)):
-                    collect_snapshot(api, "GINNOV/littlethings", policy_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
+                    collect_snapshot(api, "GINNOV/send2adf", policy_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
             SettingsHandler.documents = copy.deepcopy(original)
-            repository = SettingsHandler.documents["/repos/GINNOV/littlethings"]
+            repository = SettingsHandler.documents["/repos/GINNOV/send2adf"]
             assert isinstance(repository, dict)
             repository["default_branch"] = "develop"
             with self.assertRaises(PolicyError):
-                collect_snapshot(api, "GINNOV/littlethings", policy_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
+                collect_snapshot(api, "GINNOV/send2adf", policy_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
             with self.assertRaisesRegex(PolicyError, "authority_fingerprint_mismatch"):
-                collect_snapshot(api, "GINNOV/littlethings", policy_bytes, allowed_signers, "gi-business-adflib-authority", "SHA256:wrong")
+                collect_snapshot(api, "GINNOV/send2adf", policy_bytes, allowed_signers, "gi-business-adflib-authority", "SHA256:wrong")
             wrong_root = Path(temporary.name) / "wrong"
             wrong_root.mkdir()
             wrong_policy = copy.deepcopy(policy)
             wrong_signers, wrong_fingerprint = sign_policy(wrong_policy, wrong_root)
             with self.assertRaisesRegex(PolicyError, "policy_signature_verification_failed"):
-                collect_snapshot(api, "GINNOV/littlethings", policy_bytes, wrong_signers, "gi-business-adflib-authority", wrong_fingerprint)
+                collect_snapshot(api, "GINNOV/send2adf", policy_bytes, wrong_signers, "gi-business-adflib-authority", wrong_fingerprint)
             changed_policy = copy.deepcopy(policy)
             changed_policy["approver_team"] = "substituted-team"
             changed_receipt = changed_policy["receipt"]
@@ -209,14 +209,14 @@ class StableUpdateSecurityTests(unittest.TestCase):
             changed_receipt["payload_sha256"] = policy_payload_sha256(changed_policy)
             changed_bytes = (json.dumps(changed_policy, sort_keys=True, separators=(",", ":")) + "\n").encode()
             with self.assertRaisesRegex(PolicyError, "policy_signature_verification_failed"):
-                collect_snapshot(api, "GINNOV/littlethings", changed_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
+                collect_snapshot(api, "GINNOV/send2adf", changed_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
             bad_signature = copy.deepcopy(policy)
             bad_receipt = bad_signature["receipt"]
             assert isinstance(bad_receipt, dict)
             bad_receipt["signature"] = base64.b64encode(b"not-an-ssh-signature").decode()
             bad_bytes = (json.dumps(bad_signature, sort_keys=True, separators=(",", ":")) + "\n").encode()
             with self.assertRaisesRegex(PolicyError, "policy_signature_verification_failed"):
-                collect_snapshot(api, "GINNOV/littlethings", bad_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
+                collect_snapshot(api, "GINNOV/send2adf", bad_bytes, allowed_signers, "gi-business-adflib-authority", fingerprint)
         finally:
             server.shutdown()
             server.server_close()
@@ -224,12 +224,12 @@ class StableUpdateSecurityTests(unittest.TestCase):
 
     def test_production_adapter_reads_app_event_and_pr_target_schemas(self) -> None:
         # Given: real REST response shapes expose a bot user, performed App, installation, PR, run, check suite, and trusted workflow blob.
-        api = SchemaGitHubAPI("GINNOV/littlethings", Path("."), "/unused", 42)
+        api = SchemaGitHubAPI("GINNOV/send2adf", Path("."), "/unused", 42)
         documents: dict[tuple[str, str], object] = {
             ("GET", "/pulls/7"): {"user": {"id": 9001}, "head": {"ref": "deps/adflib-stable", "sha": "b" * 40}, "base": {"ref": "master"}, "state": "open", "merged": False, "body": "{}"},
-            ("GET", "/issues/7"): {"user": {"id": 9001, "login": "adflib-automation[bot]"}, "performed_via_github_app": {"id": 42, "slug": "adflib-automation"}, "pull_request": {"url": "https://api.github.com/repos/GINNOV/littlethings/pulls/7"}},
+            ("GET", "/issues/7"): {"user": {"id": 9001, "login": "adflib-automation[bot]"}, "performed_via_github_app": {"id": 42, "slug": "adflib-automation"}, "pull_request": {"url": "https://api.github.com/repos/GINNOV/send2adf/pulls/7"}},
             ("GET", "/installation"): {"id": 700, "app_id": 42, "app_slug": "adflib-automation"},
-            ("GET", "/actions/runs/301"): {"id": 301, "repository": {"full_name": "GINNOV/littlethings"}, "path": ".github/workflows/adflib-consumers-ci.yml@master", "check_suite_id": 88, "head_sha": "9" * 40, "event": "pull_request_target", "pull_requests": [{"number": 7}], "conclusion": "success", "html_url": "https://github.test/runs/301", "created_at": "2026-08-03T00:00:00Z"},
+            ("GET", "/actions/runs/301"): {"id": 301, "repository": {"full_name": "GINNOV/send2adf"}, "path": ".github/workflows/adflib-consumers-ci.yml@master", "check_suite_id": 88, "head_sha": "9" * 40, "event": "pull_request_target", "pull_requests": [{"number": 7}], "conclusion": "success", "html_url": "https://github.test/runs/301", "created_at": "2026-08-03T00:00:00Z"},
             ("GET", "/check-suites/88"): {"app": {"id": 15368, "slug": "github-actions"}},
             ("GET", f"/contents/.github/workflows/adflib-consumers-ci.yml?ref={'9' * 40}"): {"encoding": "base64", "content": base64.b64encode(b"name: trusted\n").decode()},
         }
@@ -248,7 +248,7 @@ class StableUpdateSecurityTests(unittest.TestCase):
 
     def test_missing_signed_policy_stops_before_settings_or_app_credentials(self) -> None:
         # Given: the owner-supplied signed policy is deliberately absent from this checkout.
-        root = Path(__file__).resolve().parents[5]
+        root = Path(__file__).resolve().parents[3]
         workflow = (root / ".github/workflows/adflib-update.yml").read_text(encoding="utf-8")
         self.assertFalse((root / ".github/adflib-automation-policy.json").exists())
         # When: the preflight step order is inspected.
@@ -266,7 +266,7 @@ class StableUpdateSecurityTests(unittest.TestCase):
         token = "settings-token-theft-probe-7c6a"
         collector = Path(__file__).resolve().parents[1] / "stable_update_settings.py"
         process = subprocess.Popen(
-            [sys.executable, str(collector), "--repository", "GINNOV/littlethings", "--policy", "/missing-policy", "--output", "/missing-output", "--allowed-signers", "/missing-signers", "--identity", "gi-business-adflib-authority", "--fingerprint", "SHA256:missing", "--base-url", "http://127.0.0.1:1"],
+            [sys.executable, str(collector), "--repository", "GINNOV/send2adf", "--policy", "/missing-policy", "--output", "/missing-output", "--allowed-signers", "/missing-signers", "--identity", "gi-business-adflib-authority", "--fingerprint", "SHA256:missing", "--base-url", "http://127.0.0.1:1"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -294,7 +294,7 @@ class StableUpdateSecurityTests(unittest.TestCase):
 
     def test_schema_only_cannot_unlock_any_mutation_job(self) -> None:
         # Given: the workflow has both a local schema gate and the authenticated settings attestation.
-        root = Path(__file__).resolve().parents[5]
+        root = Path(__file__).resolve().parents[3]
         workflow = (root / ".github/workflows/adflib-update.yml").read_text(encoding="utf-8")
         schema = workflow.index("stable_update_policy.py schema")
         collector = workflow.index("stable_update_settings.py")

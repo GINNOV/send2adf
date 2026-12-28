@@ -70,7 +70,7 @@ def build_lane_argv(
 ) -> tuple[str, ...]:
     if ATTEMPT.fullmatch(attempt_id) is None:
         raise CoordinatorError("attempt_id_invalid")
-    driver = repo_root / "Amiga/Tools/build-support/adflib/tests/run_final_verification.py"
+    driver = repo_root / "build-support/adflib/tests/run_final_verification.py"
     argv = (
         sys.executable,
         str(driver),

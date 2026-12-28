@@ -15,8 +15,8 @@
   ],
   "properties": {
     "schema_version": {"const": 1},
-    "repository": {"const": "GINNOV/littlethings"},
-    "ledger_path": {"const": "Amiga/Tools/build-support/adflib/ADFlibLicenseApprovals.json"},
+    "repository": {"const": "GINNOV/send2adf"},
+    "ledger_path": {"const": "build-support/adflib/ADFlibLicenseApprovals.json"},
     "merge_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
     "ledger_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "approved_entry_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},

@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Amiga/Tools/build-support/adflib/tests/test_canary_workflow.py --case success
+# python3 build-support/adflib/tests/test_canary_workflow.py --case success
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ else:
         run_incompatible_scenario,
     )
 
-REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[5]
+REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[3]
 WORKFLOW: Final = REPOSITORY_ROOT / ".github/workflows/adflib-canary.yml"
 COORDINATOR: Final = Path(__file__).resolve().parents[1] / "canary_coordinator.py"
 CASES: Final = {"success", "incompatible-master", "upload-disabled", "non-default-fixture-ref"}
@@ -117,7 +117,7 @@ def workflow_contract(case: str) -> tuple[bool, str]:
                 "EVENT_NAME": "workflow_dispatch",
                 "EVENT_SHA": "a" * 40,
                 "TRUSTED_SHA": "b" * 40,
-                "WORKFLOW_REF": f"GINNOV/littlethings/.github/workflows/adflib-canary.yml@{'a' * 40}",
+                "WORKFLOW_REF": f"GINNOV/send2adf/.github/workflows/adflib-canary.yml@{'a' * 40}",
                 "WORKFLOW_SHA": "a" * 40,
                 "FIXTURE": "incompatible-master",
                 "VERIFICATION_NONCE": "123e4567-e89b-42d3-a456-426614174000",

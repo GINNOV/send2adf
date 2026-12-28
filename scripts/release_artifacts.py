@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Tools/send2adf/scripts/release_artifacts.py --help
+# python3 scripts/release_artifacts.py --help
 
 from __future__ import annotations
 

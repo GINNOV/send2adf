@@ -274,7 +274,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--ledger", type=Path, default=root / "ADFlibLicenseApprovals.json")
     result.add_argument("--approval-receipt", type=Path)
     result.add_argument("--evidence-dir", type=Path, default=Path(".omo/evidence"))
-    result.add_argument("--repository-root", type=Path, default=root.parents[3])
+    result.add_argument("--repository-root", type=Path, default=root.parents[1])
     result.add_argument("--api-base", default="https://api.github.com")
     result.add_argument("--archive-base")
     result.add_argument("--packaging-dependency", action="append", type=Path, default=[])

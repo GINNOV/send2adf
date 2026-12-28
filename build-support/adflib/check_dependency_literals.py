@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 check_dependency_literals.py --root /absolute/path/to/Amiga
+# python3 check_dependency_literals.py --root /absolute/path/to/send2adf
 
 from __future__ import annotations
 
@@ -43,13 +43,13 @@ def is_allowed(path: Path, manifest: Path) -> bool:
 
 
 def violations(root: Path) -> list[str]:
-    manifest = root / "Tools/build-support/adflib/ADFlibDependency.cmake"
+    manifest = root / "build-support/adflib/ADFlibDependency.cmake"
     identities = manifest_values(manifest)
     found: list[str] = []
-    for path in sorted((root / "Tools").rglob("*")):
+    for path in sorted(root.rglob("*")):
         if not path.is_file() or path.suffix not in TEXT_SUFFIXES or is_allowed(path, manifest):
             continue
-        if any(part in {"build", ".artifacts", "__pycache__"} for part in path.parts):
+        if any(part in {".git", "build", ".artifacts", "__pycache__"} for part in path.parts):
             continue
         try:
             lines = path.read_text(encoding="utf-8").splitlines()

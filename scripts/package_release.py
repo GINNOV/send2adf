@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Tools/send2adf/scripts/package_release.py --help
+# python3 scripts/package_release.py --help
 
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ def build_material_kind(path: str) -> str:
         return "adflib-patch"
     if name in {"CMakeLists.txt", "CMakePresets.json", "Makefile"} or name.endswith((".cmake", ".cmake.in", ".h.in")):
         return "build-system"
-    if path.startswith("Tools/send2adf/") and name.endswith((".c", ".h")):
+    if not path.startswith("build-support/") and name.endswith((".c", ".h")):
         return "application-source"
     return "build-helper"
 
@@ -111,12 +111,12 @@ def build_material_kind(path: str) -> str:
 def source_entries(repository: Path, adflib: Path, transport: Path, version: str, identity: JsonMap) -> list[ArchiveEntry]:
     root = f"send2adf-{version}-source"
     entries = [file_entry(f"{root}/LICENSE", repository / "LICENSE")]
-    amiga_root = repository / "Amiga"
-    for relative in sorted(canonical_build_materials(amiga_root), key=str.encode):
-        entries.append(file_entry(f"{root}/{relative}", amiga_root / relative))
+    repo_root = repository
+    for relative in sorted(canonical_build_materials(repo_root), key=str.encode):
+        entries.append(file_entry(f"{root}/{relative}", repo_root / relative))
     entries += tree_entries(adflib, f"{root}/{adflib_source_name(identity)}", frozenset())
     entries.append(file_entry(f"{root}/upstream/{adflib_transport_name(identity)}", transport))
-    source_identity = load_identity(amiga_root / "Tools/build-support/adflib/ADFlibDependency.cmake")
+    source_identity = load_identity(repo_root / "build-support/adflib/ADFlibDependency.cmake")
     regularization = {
         "commit": source_identity.commit, "tree_sha": source_identity.tree_sha,
         "operation": "replace-symlink-with-target-blob",
@@ -126,7 +126,7 @@ def source_entries(repository: Path, adflib: Path, transport: Path, version: str
             for item in source_identity.policies
         ],
     }
-    entries.append(ArchiveEntry(f"{root}/Tools/build-support/adflib/regularization/reviewed-symlinks.json", json.dumps(regularization, indent=2).encode() + b"\n"))
+    entries.append(ArchiveEntry(f"{root}/build-support/adflib/regularization/reviewed-symlinks.json", json.dumps(regularization, indent=2).encode() + b"\n"))
     return entries
 
 
@@ -135,7 +135,7 @@ def make_source(arguments: argparse.Namespace) -> None:
     version = arguments.version
     if VERSION.fullmatch(version) is None:
         raise PackageError("invalid release version")
-    manifest = repository / "Amiga/Tools/build-support/adflib/ADFlibDependency.cmake"
+    manifest = repository / "build-support/adflib/ADFlibDependency.cmake"
     identity = parse_manifest(manifest)
     transport = Path(arguments.adflib_transport).resolve()
     if sha256(transport) != identity["transport_sha256"]:
@@ -156,10 +156,10 @@ def source_contract(source: Path, entries: list[ArchiveEntry], identity: JsonMap
             kind = "adflib-upstream-archive"
         elif path.endswith("regularization/reviewed-symlinks.json"):
             kind = "adflib-regularization"
-        elif path.startswith("Tools/"):
-            kind = build_material_kind(path)
-        else:
+        elif path == "LICENSE":
             kind = "application-source"
+        else:
+            kind = build_material_kind(path)
         inventory.append({"kind": kind, "path": path})
     inventory.append({"kind": "adflib-source", "path": source_name})
     build_descriptors = {item["path"] for item in inventory if item["kind"] == "build-system"}
@@ -170,7 +170,7 @@ def source_contract(source: Path, entries: list[ArchiveEntry], identity: JsonMap
         "source_archive": {
             "name": source.name, "sha256": sha256(source), "archive_root": archive_root,
             "release_tag": f"send2adf-v{version}",
-            "release_url": f"https://github.com/GINNOV/littlethings/releases/tag/send2adf-v{version}",
+            "release_url": f"https://github.com/GINNOV/send2adf/releases/tag/send2adf-v{version}",
             "producer_job": "source-archive", "artifact_id": artifact_id,
         },
         "system_dependencies": cast(JsonValue, ["C99 compiler", "CMake >= 3.24", "Python >= 3.11", "git"]),
@@ -179,7 +179,7 @@ def source_contract(source: Path, entries: list[ArchiveEntry], identity: JsonMap
             "path": source_name, "commit": identity["commit"], "tree_sha": identity["tree_sha"],
             "tree_manifest_sha256": identity["tree_manifest_sha256"], "upstream_archive": upstream,
             "upstream_archive_sha256": identity["transport_sha256"],
-            "regularization_record": "Tools/build-support/adflib/regularization/reviewed-symlinks.json",
+            "regularization_record": "build-support/adflib/regularization/reviewed-symlinks.json",
         },
         "adflib_patches": cast(JsonValue, sorted(adflib_patches)),
         "build_helpers": cast(JsonValue, sorted(build_helpers)),
@@ -195,7 +195,7 @@ def make_binary(arguments: argparse.Namespace) -> None:
     if VERSION.fullmatch(arguments.version) is None or HEX_40.fullmatch(arguments.target_sha) is None:
         raise PackageError("invalid release identity")
     repository = Path(arguments.repository_root).resolve()
-    manifest = repository / "Amiga/Tools/build-support/adflib/ADFlibDependency.cmake"
+    manifest = repository / "build-support/adflib/ADFlibDependency.cmake"
     identity = parse_manifest(manifest)
     executable = Path(arguments.binary).resolve()
     identity_result = subprocess.run([str(executable), "--build-identity"], check=False, capture_output=True, text=True)
@@ -217,7 +217,7 @@ def make_binary(arguments: argparse.Namespace) -> None:
         "license_approval_reference": json.loads((legal / "post-merge-license-receipt.json").read_text(encoding="utf-8"))["approved_entry_digest"],
         "runner_image": arguments.runner_image, "architecture": arguments.architecture,
         "compiler_version": arguments.compiler_version, "cmake_version": arguments.cmake_version,
-        "commands": {"configure": "cmake --preset production", "build": "cmake --build --preset production", "test": "ctest --preset production --output-on-failure", "package": "python3 Tools/send2adf/scripts/package_release.py binary"},
+        "commands": {"configure": "cmake --preset production", "build": "cmake --build --preset production", "test": "ctest --preset production --output-on-failure", "package": "python3 scripts/package_release.py binary"},
         "source_artifact": {"producer_job": "source-archive", "artifact_id": arguments.source_artifact_id,
                             "service_digest": arguments.source_service_digest, "sha256": sha256(source)},
     }
@@ -228,8 +228,8 @@ def make_binary(arguments: argparse.Namespace) -> None:
     package_entries = [
         file_entry(f"{root}/send2adf", executable),
         file_entry(f"{root}/LICENSE", repository / "LICENSE"),
-        file_entry(f"{root}/THIRD_PARTY_NOTICES.md", repository / "Amiga/Tools/send2adf/THIRD_PARTY_NOTICES.md"),
-        file_entry(f"{root}/LICENSES/GPL-2.0.txt", repository / "Amiga/Tools/send2adf/licenses/GPL-2.0.txt"),
+        file_entry(f"{root}/THIRD_PARTY_NOTICES.md", repository / "THIRD_PARTY_NOTICES.md"),
+        file_entry(f"{root}/LICENSES/GPL-2.0.txt", repository / "licenses/GPL-2.0.txt"),
         ArchiveEntry(f"{root}/ADFlib/COPYING", source_by_name[f"{adflib_root}/COPYING"]),
         ArchiveEntry(f"{root}/provenance.json", canonical_json(provenance)),
         ArchiveEntry(f"{root}/CORRESPONDING_SOURCE.json", canonical_json(contract)),

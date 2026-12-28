@@ -70,7 +70,7 @@ jobs:
           [[ "$tag" =~ ^send2adf-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]
           [[ "$expected" =~ ^[0-9a-f]{40}$ ]]
           version="${BASH_REMATCH[1]}"
-          cmake_version="$(sed -nE 's/^project\(send2adf VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' Amiga/Tools/send2adf/CMakeLists.txt)"
+          cmake_version="$(sed -nE 's/^project\(send2adf VERSION ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt)"
           [[ "$version" == "$cmake_version" ]]
           tag_target="$(git rev-list -n 1 "$tag")"; [[ "$tag_target" == "$expected" ]]
           master_sha="$(git ls-remote origin refs/heads/master | cut -f1)"; [[ "$master_sha" =~ ^[0-9a-f]{40}$ ]]
@@ -98,15 +98,13 @@ jobs:
           test -n "$GH_TOKEN"; test -n "$APPROVER_TEAM"
           curl --fail --silent --show-error --header "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPOSITORY/environments/send2adf-release" > "$RUNNER_TEMP/environment.json"
           curl --fail --silent --show-error --header "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPOSITORY/rulesets?includes_parents=false" > "$RUNNER_TEMP/rulesets.json"
-          python3 Amiga/Tools/send2adf/scripts/release_authority.py settings "$RUNNER_TEMP/environment.json" "$RUNNER_TEMP/rulesets.json" "$APPROVER_TEAM"
+          python3 scripts/release_authority.py settings "$RUNNER_TEMP/environment.json" "$RUNNER_TEMP/rulesets.json" "$APPROVER_TEAM"
       - name: Run release test and sanitizer gates
         run: |
-          cd Amiga/Tools/send2adf
           cmake --preset ci
           cmake --build --preset ci
           ctest --preset ci --output-on-failure
-          cd "$GITHUB_WORKSPACE"
-          cmake -S Amiga/Tools/send2adf -B "$RUNNER_TEMP/sanitized" -DSEND2ADF_SANITIZERS=address,undefined -DBUILD_TESTING=ON
+          cmake -S . -B "$RUNNER_TEMP/sanitized" -DSEND2ADF_SANITIZERS=address,undefined -DBUILD_TESTING=ON
           cmake --build "$RUNNER_TEMP/sanitized"
           ctest --test-dir "$RUNNER_TEMP/sanitized" --output-on-failure
 
@@ -131,11 +129,11 @@ jobs:
       - id: package
         run: |
           set -euo pipefail
-          source_root="$(python3 Amiga/Tools/build-support/adflib/stage_adflib.py --connected --artifacts "$RUNNER_TEMP/adflib" --print-source-root)"
+          source_root="$(python3 build-support/adflib/stage_adflib.py --connected --artifacts "$RUNNER_TEMP/adflib" --print-source-root)"
           transport="$(find "$RUNNER_TEMP/adflib" -name 'ADFlib-*-transport.tar.gz' -type f -print -quit)"
           name="send2adf-${{ needs.preflight.outputs.version }}-source.tar.gz"
           for pass in 1 2; do
-            python3 Amiga/Tools/send2adf/scripts/package_release.py source --repository-root "$GITHUB_WORKSPACE" --adflib-source "$source_root" --adflib-transport "$transport" --output "$RUNNER_TEMP/pass-$pass/$name" --version '${{ needs.preflight.outputs.version }}' --epoch '${{ needs.preflight.outputs.epoch }}'
+            python3 scripts/package_release.py source --repository-root "$GITHUB_WORKSPACE" --adflib-source "$source_root" --adflib-transport "$transport" --output "$RUNNER_TEMP/pass-$pass/$name" --version '${{ needs.preflight.outputs.version }}' --epoch '${{ needs.preflight.outputs.epoch }}'
           done
           cmp "$RUNNER_TEMP/pass-1/$name" "$RUNNER_TEMP/pass-2/$name"
           mkdir release-source; cp "$RUNNER_TEMP/pass-1/$name" release-source/
@@ -151,7 +149,7 @@ jobs:
           if-no-files-found: error
       - id: receipt
         run: |
-          python3 Amiga/Tools/send2adf/scripts/release_artifacts.py receipt "$RUNNER_TEMP/source-receipt.json" --kind source --artifact-id '${{ steps.upload.outputs.artifact-id }}' --artifact-name 'send2adf-source-${{ github.run_id }}' --service-digest 'sha256:${{ steps.upload.outputs.artifact-digest }}' --archive-sha256 '${{ steps.package.outputs.archive_sha256 }}' --filename '${{ steps.package.outputs.filename }}' --target-sha '${{ needs.preflight.outputs.target_sha }}' --producer-run-id '${{ github.run_id }}' --producer-job source-archive
+          python3 scripts/release_artifacts.py receipt "$RUNNER_TEMP/source-receipt.json" --kind source --artifact-id '${{ steps.upload.outputs.artifact-id }}' --artifact-name 'send2adf-source-${{ github.run_id }}' --service-digest 'sha256:${{ steps.upload.outputs.artifact-digest }}' --archive-sha256 '${{ steps.package.outputs.archive_sha256 }}' --filename '${{ steps.package.outputs.filename }}' --target-sha '${{ needs.preflight.outputs.target_sha }}' --producer-run-id '${{ github.run_id }}' --producer-job source-archive
           printf 'receipt_json=%s\n' "$(tr -d '\n' < "$RUNNER_TEMP/source-receipt.json")" >> "$GITHUB_OUTPUT"
 
   triplet-macos-arm64:
@@ -228,8 +226,8 @@ jobs:
           printf '%s\n' "$MACOS_ARM64_RECEIPT" > "$RUNNER_TEMP/receipts/macos-arm64.json"
           printf '%s\n' "$MACOS_X86_64_RECEIPT" > "$RUNNER_TEMP/receipts/macos-x86_64.json"
           printf '%s\n' "$LINUX_X86_64_RECEIPT" > "$RUNNER_TEMP/receipts/linux-x86_64.json"
-          python3 Amiga/Tools/send2adf/scripts/release_artifacts.py seal "$RUNNER_TEMP/matrix-receipt.json" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" '${{ needs.preflight.outputs.target_sha }}' "$RUNNER_TEMP/receipts/"*.json
-          python3 Amiga/Tools/send2adf/scripts/release_artifacts.py collect "$GITHUB_REPOSITORY" "$RUNNER_TEMP/matrix-receipt.json" "$RUNNER_TEMP/release" "$GITHUB_RUN_ID" '${{ needs.preflight.outputs.target_sha }}'
+          python3 scripts/release_artifacts.py seal "$RUNNER_TEMP/matrix-receipt.json" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" '${{ needs.preflight.outputs.target_sha }}' "$RUNNER_TEMP/receipts/"*.json
+          python3 scripts/release_artifacts.py collect "$GITHUB_REPOSITORY" "$RUNNER_TEMP/matrix-receipt.json" "$RUNNER_TEMP/release" "$GITHUB_RUN_ID" '${{ needs.preflight.outputs.target_sha }}'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: send2adf-matrix-receipt-${{ github.run_id }}
@@ -237,8 +235,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - run: |
-          python3 Amiga/Tools/send2adf/scripts/package_release.py checksums --output "$RUNNER_TEMP/release/SHA256SUMS" "$RUNNER_TEMP/release"/*.tar.gz
-          python3 Amiga/Tools/send2adf/scripts/verify_release.py --directory "$RUNNER_TEMP/release" --native-archive ''
+          python3 scripts/package_release.py checksums --output "$RUNNER_TEMP/release/SHA256SUMS" "$RUNNER_TEMP/release"/*.tar.gz
+          python3 scripts/verify_release.py --directory "$RUNNER_TEMP/release" --native-archive ''
       - if: needs.preflight.outputs.mode != 'validate'
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
@@ -254,10 +252,10 @@ jobs:
         run: |
           set -euo pipefail
           socket="$RUNNER_TEMP/release-token.sock"
-          printf '%s' "$APP_TOKEN" | python3 Amiga/Tools/build-support/adflib/adflib_credential_broker.py "$socket" & broker=$!
+          printf '%s' "$APP_TOKEN" | python3 build-support/adflib/adflib_credential_broker.py "$socket" & broker=$!
           unset APP_TOKEN; while [[ ! -S "$socket" ]]; do kill -0 "$broker"; done
           trap 'kill "$broker"; wait "$broker" || true' EXIT
-          python3 Amiga/Tools/send2adf/scripts/release_authority.py publish "$RUNNER_TEMP/release" --repository "$GITHUB_REPOSITORY" --workflow '.github/workflows/send2adf-release.yml' --socket "$socket" --tag '${{ needs.preflight.outputs.tag }}' --target-sha '${{ needs.preflight.outputs.target_sha }}' --app-id '${{ vars.ADFLIB_AUTOMATION_APP_ID }}' --run-id "$GITHUB_RUN_ID" --mode '${{ needs.preflight.outputs.mode }}' --observed-lease-sha '${{ inputs.observed_lease_sha }}' --observed-release-id '${{ inputs.observed_release_id }}' --observed-inventory-sha256 '${{ inputs.observed_inventory_sha256 }}'
+          python3 scripts/release_authority.py publish "$RUNNER_TEMP/release" --repository "$GITHUB_REPOSITORY" --workflow '.github/workflows/send2adf-release.yml' --socket "$socket" --tag '${{ needs.preflight.outputs.tag }}' --target-sha '${{ needs.preflight.outputs.target_sha }}' --app-id '${{ vars.ADFLIB_AUTOMATION_APP_ID }}' --run-id "$GITHUB_RUN_ID" --mode '${{ needs.preflight.outputs.mode }}' --observed-lease-sha '${{ inputs.observed_lease_sha }}' --observed-release-id '${{ inputs.observed_release_id }}' --observed-inventory-sha256 '${{ inputs.observed_inventory_sha256 }}'
       - if: always()
         run: |
           test '${{ needs.preflight.outputs.mode }}' != validate || test '${{ steps.app-token.outcome }}' != success

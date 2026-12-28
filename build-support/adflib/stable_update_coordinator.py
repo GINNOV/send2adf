@@ -103,7 +103,7 @@ def _blocked_fault(fault: str) -> bool:
 def execute_fixture(name: str, scenario: Scenario) -> Transcript:
     candidate = Candidate.fixture()
     api = FakeGitHub()
-    api.runs[candidate.creator_run_id] = RunIdentity(candidate.creator_run_id, "GINNOV/littlethings", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha)
+    api.runs[candidate.creator_run_id] = RunIdentity(candidate.creator_run_id, "GINNOV/send2adf", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha)
     outcome = "blocked"
     legs = 0
     unowned = _blocked_fault(scenario.fault)
@@ -114,7 +114,7 @@ def execute_fixture(name: str, scenario: Scenario) -> Transcript:
     else:
         if scenario.initial in {"active", "refresh-leased", "refresh-branch-updated", "refresh-pr-marked", "merged", "closed"}:
             api = FakeGitHub.owned_active()
-            api.runs[candidate.creator_run_id] = RunIdentity(candidate.creator_run_id, "GINNOV/littlethings", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha)
+            api.runs[candidate.creator_run_id] = RunIdentity(candidate.creator_run_id, "GINNOV/send2adf", ".github/workflows/adflib-update.yml", 42, candidate.workflow_source_sha)
         if scenario.initial == "merged":
             api.prs[1] = replace(api.prs[1], state="closed", merged=True)
             outcome = reconcile_stable(api, 42)

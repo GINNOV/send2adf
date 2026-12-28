@@ -38,7 +38,7 @@ def sha256(path: Path) -> str:
 
 
 def validate_license_files(root: Path, source_root: Path, adflib_source_path: str) -> None:
-    repository_license = Path(__file__).resolve().parents[4] / "LICENSE"
+    repository_license = Path(__file__).resolve().parents[1] / "LICENSE"
     if sha256(root / "LICENSE") != sha256(repository_license):
         raise PackageMaterialError("repository MIT license mismatch")
     bundled_gpl = Path(__file__).resolve().parents[1] / "licenses" / "GPL-2.0.txt"

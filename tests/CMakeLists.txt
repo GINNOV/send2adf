@@ -14,8 +14,8 @@ add_test(
 )
 add_test(
     NAME dependency_literal_check
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/../build-support/adflib/check_dependency_literals.py"
-            --root "${CMAKE_SOURCE_DIR}/../.."
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/build-support/adflib/check_dependency_literals.py"
+            --root "${CMAKE_SOURCE_DIR}"
 )
 add_test(
     NAME production_guards
@@ -34,7 +34,7 @@ add_test(
 )
 add_test(
     NAME canonical_archive
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/../build-support/adflib/tests/test_canonical_archive.py"
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/build-support/adflib/tests/test_canonical_archive.py"
 )
 
 add_test(

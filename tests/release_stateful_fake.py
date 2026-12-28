@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from Tools.send2adf.scripts.release_transaction import (
+from scripts.release_transaction import (
     Asset,
     Lease,
     RecoveryObservation,

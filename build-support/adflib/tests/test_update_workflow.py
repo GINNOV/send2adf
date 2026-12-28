@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Amiga/Tools/build-support/adflib/tests/test_update_workflow.py --case stable-upgrade
+# python3 build-support/adflib/tests/test_update_workflow.py --case stable-upgrade
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from typing import Final
 
-REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[5]
+REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[3]
 COORDINATOR: Final = Path(__file__).resolve().parents[1] / "stable_update_coordinator.py"
 WORKFLOW: Final = REPOSITORY_ROOT / ".github/workflows/adflib-update.yml"
 FAILURE_CASES: Final = {

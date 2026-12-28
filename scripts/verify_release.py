@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Tools/send2adf/scripts/verify_release.py --directory <release-directory>
+# python3 scripts/verify_release.py --directory <release-directory>
 
 from __future__ import annotations
 
@@ -104,9 +104,7 @@ def verify_binary(directory: Path, archive_path: Path, source: Path, run_native:
         source_artifact = require_map(provenance.get("source_artifact"), "source_artifact")
         if source_artifact.get("sha256") != sha256(source) or source_artifact.get("producer_job") != "source-archive":
             raise VerificationError("source artifact provenance mismatch")
-        checker = directory.parents[3] / "Tools/send2adf/scripts/check_package_licenses.py"
-        if not checker.is_file():
-            checker = Path(__file__).resolve().with_name("check_package_licenses.py")
+        checker = Path(__file__).resolve().with_name("check_package_licenses.py")
         completed = subprocess.run([sys.executable, str(checker), str(package_root)], check=False, capture_output=True, text=True)
         if completed.returncode != 0 or completed.stdout.strip() != "license_inventory_ok":
             raise VerificationError(completed.stdout + completed.stderr)

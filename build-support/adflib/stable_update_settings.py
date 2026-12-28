@@ -5,7 +5,7 @@
 # ///
 # pyright: reportImplicitRelativeImport=false
 # ─── How to run ───
-# printf token | python3 stable_update_settings.py --repository GINNOV/littlethings --master SHA --policy policy.json --output snapshot.json
+# printf token | python3 stable_update_settings.py --repository GINNOV/send2adf --master SHA --policy policy.json --output snapshot.json
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class SettingsAPI:
             headers={
                 "Accept": "application/vnd.github+json",
                 "Authorization": f"Bearer {self.token.decode()}",
-                "User-Agent": "littlethings-adflib-settings/1",
+                "User-Agent": "send2adf-adflib-settings/1",
                 "X-GitHub-Api-Version": API_VERSION,
             },
         )
@@ -119,7 +119,7 @@ def _rule(ruleset: dict[str, object], rule_type: str) -> dict[str, object]:
 
 
 def collect_snapshot(api: SettingsAPI, repository: str, policy_bytes: bytes, allowed_signers: Path, identity: str, fingerprint: str) -> tuple[dict[str, object], str]:
-    if repository != "GINNOV/littlethings":
+    if repository != "GINNOV/send2adf":
         raise CollectionError("collection_identity_invalid")
     policy = json.loads(policy_bytes)
     if not isinstance(policy, dict):
@@ -180,7 +180,7 @@ def collect_snapshot(api: SettingsAPI, repository: str, policy_bytes: bytes, all
                 reviewer_slug = reviewer_identity.get("slug")
                 if reviewer.get("type") == "Team" and isinstance(reviewer_slug, str):
                     reviewers.append(reviewer_slug)
-    expected_codeowners = f"/.github/workflows/adflib-update.yml @GINNOV/{team_slug}\n/Amiga/Tools/build-support/adflib/ @GINNOV/{team_slug}\n".encode()
+    expected_codeowners = f"/.github/workflows/adflib-update.yml @GINNOV/{team_slug}\n/build-support/adflib/ @GINNOV/{team_slug}\n".encode()
     policy_codeowners = _mapping(policy.get("codeowners"), "policy_codeowners_invalid")
     if codeowners_bytes != expected_codeowners or codeowners_sha != policy_codeowners.get("blob_sha"):
         raise CollectionError("codeowners_bytes_or_sha_mismatch")

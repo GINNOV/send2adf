@@ -14,7 +14,7 @@ import json
 from dataclasses import asdict, dataclass, replace
 from typing import Final, Literal, Protocol
 
-REPOSITORY: Final = "GINNOV/littlethings"
+REPOSITORY: Final = "GINNOV/send2adf"
 WORKFLOW: Final = ".github/workflows/adflib-update.yml"
 STABLE_BRANCH: Final = "refs/heads/deps/adflib-stable"
 STABLE_LEASE: Final = "refs/heads/deps/adflib-leases/stable"

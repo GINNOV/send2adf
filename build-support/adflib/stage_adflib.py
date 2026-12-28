@@ -330,7 +330,7 @@ def download(url: str, destination: Path, redirect: RedirectContract | None = No
     opener = urllib.request.build_opener(NoRedirectHandler())
 
     def request_once(request_url: str):
-        request = urllib.request.Request(request_url, headers={"User-Agent": "littlethings-adflib-stager/1"})
+        request = urllib.request.Request(request_url, headers={"User-Agent": "send2adf-adflib-stager/1"})
         return opener.open(request, timeout=60)
 
     try:

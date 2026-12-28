@@ -64,10 +64,6 @@ jobs:
         with:
           ref: ${{ steps.trusted.outputs.sha }}
           path: trusted-controls
-          sparse-checkout: |
-            .github
-            Amiga/Tools
-          sparse-checkout-cone-mode: true
       - name: Authorize exact default-branch invocation
         id: authorize
         env:
@@ -81,7 +77,7 @@ jobs:
           OUTPUT_FILE: ${{ runner.temp }}/canary-authorize-output
         run: |
           set -euo pipefail
-          OUTPUT_FILE="$GITHUB_OUTPUT" python3 trusted-controls/Amiga/Tools/build-support/adflib/canary_coordinator.py authorize
+          OUTPUT_FILE="$GITHUB_OUTPUT" python3 trusted-controls/build-support/adflib/canary_coordinator.py authorize
       - name: Verify owner-supplied settings prerequisite
         env:
           ADFLIB_SETTINGS_READ_TOKEN: ${{ secrets.ADFLIB_SETTINGS_READ_TOKEN }}
@@ -97,12 +93,12 @@ jobs:
           curl --fail --silent --show-error --location --header "$header" --header 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPOSITORY/actions/permissions/workflow" > "$RUNNER_TEMP/actions.json"
           curl --fail --silent --show-error --location --header "$header" --header 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPOSITORY/actions/variables/ADFLIB_AUTOMATION_APPROVER_TEAM" > "$RUNNER_TEMP/variable.json"
           unset ADFLIB_SETTINGS_READ_TOKEN header
-          python3 trusted-controls/Amiga/Tools/build-support/adflib/canary_coordinator.py preflight --repository "$RUNNER_TEMP/repository.json" --environment "$RUNNER_TEMP/environment.json" --actions "$RUNNER_TEMP/actions.json" --variable "$RUNNER_TEMP/variable.json"
+          python3 trusted-controls/build-support/adflib/canary_coordinator.py preflight --repository "$RUNNER_TEMP/repository.json" --environment "$RUNNER_TEMP/environment.json" --actions "$RUNNER_TEMP/actions.json" --variable "$RUNNER_TEMP/variable.json"
       - name: Capture production manifest digest
         id: manifest
         run: |
           set -euo pipefail
-          digest="$(python3 -c 'import hashlib,pathlib; print(hashlib.sha256(pathlib.Path("trusted-controls/Amiga/Tools/build-support/adflib/ADFlibDependency.cmake").read_bytes()).hexdigest())')"
+          digest="$(python3 -c 'import hashlib,pathlib; print(hashlib.sha256(pathlib.Path("trusted-controls/build-support/adflib/ADFlibDependency.cmake").read_bytes()).hexdigest())')"
           echo "sha256=$digest" >> "$GITHUB_OUTPUT"
 
   resolve-master:
@@ -126,15 +122,11 @@ jobs:
         with:
           ref: ${{ needs.preflight.outputs.trusted_sha }}
           path: trusted-controls
-          sparse-checkout: |
-            .github
-            Amiga/Tools
-          sparse-checkout-cone-mode: true
       - name: Resolve and verify upstream master once
         id: resolve
         run: |
           set -euo pipefail
-          python3 trusted-controls/Amiga/Tools/build-support/adflib/canary_resolver.py resolve --artifacts "$RUNNER_TEMP/adflib-canary" --output "$GITHUB_OUTPUT"
+          python3 trusted-controls/build-support/adflib/canary_resolver.py resolve --artifacts "$RUNNER_TEMP/adflib-canary" --output "$GITHUB_OUTPUT"
 
   consumers:
     needs: [preflight, resolve-master]
@@ -173,16 +165,12 @@ jobs:
         with:
           ref: ${{ needs.preflight.outputs.trusted_sha }}
           path: trusted-controls
-          sparse-checkout: |
-            .github
-            Amiga/Tools
-          sparse-checkout-cone-mode: true
       - name: Prove production state remained unchanged
         env:
           EXPECTED_MANIFEST_SHA256: ${{ needs.preflight.outputs.manifest_sha256 }}
         run: |
           set -euo pipefail
-          observed="$(python3 -c 'import hashlib,pathlib; print(hashlib.sha256(pathlib.Path("trusted-controls/Amiga/Tools/build-support/adflib/ADFlibDependency.cmake").read_bytes()).hexdigest())')"
+          observed="$(python3 -c 'import hashlib,pathlib; print(hashlib.sha256(pathlib.Path("trusted-controls/build-support/adflib/ADFlibDependency.cmake").read_bytes()).hexdigest())')"
           test "$observed" = "$EXPECTED_MANIFEST_SHA256"
           git -C trusted-controls diff --exit-code
       - name: Publish nonblocking canary summary

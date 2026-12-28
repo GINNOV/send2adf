@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Tools/send2adf/tests/test_package_license_contract.py
+# python3 tests/test_package_license_contract.py
 
 from __future__ import annotations
 
@@ -22,20 +22,20 @@ from dataclasses import dataclass
 from pathlib import Path
 
 if __name__ == "__main__" and not __package__:
-    repository_root = Path(__file__).resolve().parents[3]
+    repository_root = Path(__file__).resolve().parents[1]
     result = subprocess.run(
-        [sys.executable, "-m", "unittest", "Tools.send2adf.tests.test_package_license_contract"],
+        [sys.executable, "-m", "unittest", "tests.test_package_license_contract"],
         check=False,
         cwd=repository_root,
     )
     raise SystemExit(result.returncode)
 
-from Tools.send2adf.scripts.adflib_source_contract import (
+from scripts.adflib_source_contract import (
     AdflibSourceError,
     load_identity,
     validate_tree,
 )
-from Tools.send2adf.scripts.check_package_licenses import (
+from scripts.check_package_licenses import (
     ContractError,
     validate_notice_policy,
 )
@@ -50,7 +50,7 @@ class CheckResult:
 SEND2ADF_ROOT = Path(__file__).resolve().parents[1]
 CHECKER = SEND2ADF_ROOT / "scripts" / "check_package_licenses.py"
 FIXTURES = SEND2ADF_ROOT / "tests" / "fixtures"
-REPOSITORY_ROOT = SEND2ADF_ROOT.parents[2]
+REPOSITORY_ROOT = SEND2ADF_ROOT
 
 
 def run_checker(fixture_name: str) -> CheckResult:
@@ -92,7 +92,6 @@ class PackageLicenseContractTests(unittest.TestCase):
         # Given: generic production notices and a complete alternate six-field identity.
         notices = (
             SEND2ADF_ROOT / "THIRD_PARTY_NOTICES.md",
-            REPOSITORY_ROOT / "Amiga/Tools/ADFinder/THIRD_PARTY_NOTICES.md",
         )
         alternate_manifest = (
             'set(ADFLIB_VERSION "9.8.7")\n'
@@ -115,9 +114,9 @@ class PackageLicenseContractTests(unittest.TestCase):
                 validate_notice_policy(pinned, manifest)
 
     def test_notice_files_when_updater_mutation_surface_is_audited(self) -> None:
-        # Given: the production updater implementation and both production notice paths.
+        # Given: the production updater implementation and production notice paths.
         updater = (
-            REPOSITORY_ROOT / "Amiga/Tools/build-support/adflib/update_adflib.py"
+            REPOSITORY_ROOT / "build-support/adflib/update_adflib.py"
         ).read_text(encoding="utf-8")
         # When: its mutation surface is scanned for notice ownership.
         notice_names = ("THIRD_PARTY_NOTICES.md", "Tools/send2adf/THIRD_PARTY_NOTICES.md", "Tools/ADFinder/THIRD_PARTY_NOTICES.md")
@@ -339,32 +338,30 @@ class PackageLicenseContractTests(unittest.TestCase):
         )
 
     def test_baseline_ledger_when_legal_review_is_not_recorded(self) -> None:
-        # Given: the tracked source arrays and canonical baseline ledger.
+        # Given: the tracked send2adf source arrays and canonical baseline ledger.
         ledger = json.loads(
-            (REPOSITORY_ROOT / "Amiga/Tools/build-support/adflib/ADFlibLicenseApprovals.json")
+            (REPOSITORY_ROOT / "build-support/adflib/ADFlibLicenseApprovals.json")
             .read_text(encoding="utf-8")
         )
         send2adf_source = (SEND2ADF_ROOT / "send2adf.c").read_text(encoding="utf-8")
-        adfinder_source = (
-            REPOSITORY_ROOT / "Amiga/Tools/ADFinder/ADFinder/ADFLibrary/ADFService.swift"
-        ).read_text(encoding="utf-8")
-        source_by_consumer = {"send2adf": send2adf_source, "ADFinder": adfinder_source}
+        source_by_consumer = {"send2adf": send2adf_source}
         symbol_by_name = {
             "kickstart-1.3": "kick13BootBlock",
             "kickstart-2.0": "kick20BootBlock",
-            "sca-virus-killer": "scaBootBlock",
-            "bandit-virus-killer": "banditBootBlock",
         }
-        # When: every ledger byte identity is recomputed from its consumer source.
+        # When: every send2adf ledger byte identity is recomputed from send2adf.c.
+        # (ADFinder entries are preserved as historical provenance; ADFinder source lives in GINNOV/ADFinder.)
         for bootblock in ledger["bootblocks"]:
+            if bootblock["consumer"] != "send2adf":
+                self.assertEqual(bootblock["legal_decision"], "pending_legal_review")
+                continue
             source = source_by_consumer[bootblock["consumer"]]
             symbol = symbol_by_name[bootblock["name"]]
-            data_pattern = r"\{(.*?)\};" if source is send2adf_source else r"\[(.*?)\]"
-            body = re.search(rf"{symbol}.*?{data_pattern}", source, re.DOTALL)
+            body = re.search(rf"{symbol}.*?\{{(.*?)\}};", source, re.DOTALL)
             if body is None:
                 self.fail(f"missing bootblock source array: {symbol}")
             raw = bytes(int(value, 16) for value in re.findall(r"0x([0-9a-fA-F]{2})", body.group(1)))
-            padding = 1024 - len(raw) if bootblock["consumer"] == "send2adf" else 1024 - 40
+            padding = 1024 - len(raw)
             # Then: hashes match, while missing legal authority remains explicitly blocking.
             self.assertEqual(hashlib.sha256(raw).hexdigest(), bootblock["source_sha256"])
             self.assertEqual(hashlib.sha256(raw + bytes(padding)).hexdigest(), bootblock["materialized_sha256"])

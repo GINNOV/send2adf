@@ -1,7 +1,7 @@
 # Shared ADFlib dependency contract
 
 `send2adf` and ADFinder have one dependency definition:
-`Amiga/Tools/build-support/adflib/ADFlibDependency.cmake`. Do not add a second
+`build-support/adflib/ADFlibDependency.cmake`. Do not add a second
 version, commit, URL, checksum, vendored archive, prebuilt library, package pin,
 or system-prefix fallback to either consumer.
 
@@ -14,7 +14,7 @@ trees, tree mismatches, archive mismatches, and patch drift.
 
 ## Consumer builds
 
-From `Amiga/Tools/send2adf`, use the `ci`, `production`, `release`, `asan`, or
+From the repository root, use the `ci`, `production`, `release`, `asan`, or
 `asan-ubsan` CMake preset. The `production` and `release` presets prohibit
 `SEND2ADF_TESTING` and `ADFLIB_CANARY`. Install with `make install`; no global
 ADFlib installation is read or modified.
@@ -35,7 +35,7 @@ x86_64 validation remains mandatory.
 
 ## Stable update policy
 
-Run `python3 Amiga/Tools/build-support/adflib/update_adflib.py --check` from the
+Run `python3 build-support/adflib/update_adflib.py --check` from the
 repository root to inspect the latest stable release. Exit 0 means current or
 no stable candidate, exit 1 means an approved update is available, exit 2 is a
 contract error, and exit 3 means legal review is required. `--dry-run` never

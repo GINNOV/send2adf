@@ -19,7 +19,7 @@ class ReleaseGitHubError(Exception):
 
 
 def github_request(url: str, token: str, method: str = "GET", payload: bytes | None = None, content_type: str = "application/vnd.github+json") -> JsonValue:
-    request = urllib.request.Request(url, data=payload, method=method, headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "Content-Type": content_type, "User-Agent": "littlethings-send2adf-release/1"})
+    request = urllib.request.Request(url, data=payload, method=method, headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "Content-Type": content_type, "User-Agent": "send2adf-release/1"})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             raw = response.read()
@@ -29,7 +29,7 @@ def github_request(url: str, token: str, method: str = "GET", payload: bytes | N
 
 
 def github_optional(url: str, token: str) -> JsonValue:
-    request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "User-Agent": "littlethings-send2adf-release/1"})
+    request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "User-Agent": "send2adf-release/1"})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             return json.load(response)
@@ -40,7 +40,7 @@ def github_optional(url: str, token: str) -> JsonValue:
 
 
 def github_bytes(url: str, token: str) -> bytes:
-    request = urllib.request.Request(url, headers={"Accept": "application/octet-stream", "Authorization": f"Bearer {token}", "User-Agent": "littlethings-send2adf-release/1"})
+    request = urllib.request.Request(url, headers={"Accept": "application/octet-stream", "Authorization": f"Bearer {token}", "User-Agent": "send2adf-release/1"})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             return response.read()

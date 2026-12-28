@@ -34,7 +34,7 @@ The conservative distribution policy is therefore:
 ## Embedded bootblocks
 
 The canonical ledger at
-`../build-support/adflib/ADFlibLicenseApprovals.json` records byte hashes and
+`build-support/adflib/ADFlibLicenseApprovals.json` records byte hashes and
 repository history for every embedded send2adf and ADFinder bootblock. Their
 external origin and redistribution terms have not been established. Every
 entry is consequently `pending_legal_review`, and release must fail closed

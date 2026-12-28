@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Amiga/Tools/build-support/adflib/tests/test_consumer_workflow.py
+# python3 build-support/adflib/tests/test_consumer_workflow.py
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Final
 
-REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[5]
+REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[3]
 WORKFLOW: Final = REPOSITORY_ROOT / ".github/workflows/adflib-consumers-ci.yml"
 CONTRACT_HELPER: Final = Path(__file__).resolve().parent / "consumer_workflow_contract.py"
 DISPATCH_HELPER: Final = Path(__file__).resolve().parent / "dispatch_and_wait.py"
@@ -67,7 +67,7 @@ def invoke_contract(environment_updates: Mapping[str, str]) -> subprocess.Comple
             sys.executable,
             str(CONTRACT_HELPER),
             "resolve",
-            str(REPOSITORY_ROOT / "Amiga/Tools/build-support/adflib/ADFlibDependency.cmake"),
+            str(REPOSITORY_ROOT / "build-support/adflib/ADFlibDependency.cmake"),
         ],
         env=environment,
         check=False,
@@ -89,7 +89,7 @@ def invoke_route(environment_updates: Mapping[str, str]) -> subprocess.Completed
 def reusable_environment(output: Path) -> dict[str, str]:
     return {
         "EVENT_NAME": "workflow_call",
-        "EVENT_REPOSITORY": "GINNOV/littlethings",
+        "EVENT_REPOSITORY": "GINNOV/send2adf",
         "EVENT_SHA": "a" * 40,
         "CANDIDATE_REF": "c" * 40,
         "CANDIDATE_BUNDLE_ARTIFACT": "",
@@ -127,10 +127,10 @@ def simulate_failure_case(case: str) -> tuple[bool, str]:
             result = invoke_contract(
                 {
                     "EVENT_NAME": "workflow_dispatch",
-                    "EVENT_REPOSITORY": "GINNOV/littlethings",
+                    "EVENT_REPOSITORY": "GINNOV/send2adf",
                     "EVENT_SHA": event_sha,
                     "TRUSTED_SHA": trusted_sha,
-                    "WORKFLOW_REF": f"GINNOV/littlethings/.github/workflows/adflib-consumers-ci.yml@{event_sha}",
+                    "WORKFLOW_REF": f"GINNOV/send2adf/.github/workflows/adflib-consumers-ci.yml@{event_sha}",
                     "FIXTURE": "repository-mismatch",
                     "OUTPUT_FILE": str(output),
                 }
@@ -141,7 +141,7 @@ def simulate_failure_case(case: str) -> tuple[bool, str]:
             result = invoke_contract(
                 {
                     "EVENT_NAME": "pull_request_target",
-                    "EVENT_REPOSITORY": "GINNOV/littlethings",
+                    "EVENT_REPOSITORY": "GINNOV/send2adf",
                     "EVENT_SHA": "a" * 40,
                     "PR_HEAD_REPOSITORY": "attacker/fork",
                     "PR_HEAD_SHA": "b" * 40,
@@ -152,9 +152,9 @@ def simulate_failure_case(case: str) -> tuple[bool, str]:
         if case in {"push-upload-default", "pr-upload-default"}:
             environment = {
                 "EVENT_NAME": "push" if case == "push-upload-default" else "pull_request_target",
-                "EVENT_REPOSITORY": "GINNOV/littlethings",
+                "EVENT_REPOSITORY": "GINNOV/send2adf",
                 "EVENT_SHA": "a" * 40,
-                "PR_HEAD_REPOSITORY": "GINNOV/littlethings",
+                "PR_HEAD_REPOSITORY": "GINNOV/send2adf",
                 "PR_HEAD_SHA": "b" * 40,
                 "OUTPUT_FILE": str(output),
             }
@@ -200,7 +200,7 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
             environment = {
                 **os.environ,
                 "EVENT_NAME": "push",
-                "EVENT_REPOSITORY": "GINNOV/littlethings",
+                "EVENT_REPOSITORY": "GINNOV/send2adf",
                 "EVENT_SHA": "a" * 40,
                 "TRUSTED_SHA": "b" * 40,
                 "FIXTURE": "",
@@ -212,7 +212,7 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
                     sys.executable,
                     str(CONTRACT_HELPER),
                     "resolve",
-                    str(REPOSITORY_ROOT / "Amiga/Tools/build-support/adflib/ADFlibDependency.cmake"),
+                    str(REPOSITORY_ROOT / "build-support/adflib/ADFlibDependency.cmake"),
                 ],
                 env=environment,
                 check=False,
@@ -267,32 +267,31 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
         self.assertIn("verification_nonce: ${{ steps.identity.outputs.verification_nonce }}", workflow)
         self.assertIn("VERIFICATION_NONCE: ${{ inputs.verification_nonce }}", workflow)
 
-    def test_five_native_consumer_legs_and_architecture_assertions_are_declared(self) -> None:
-        # Given: the coordinated consumer workflow matrix.
+    def test_send2adf_native_consumer_legs_and_architecture_assertions_are_declared(self) -> None:
+        # Given: the standalone send2adf consumer workflow matrix.
         jobs = workflow_document()["jobs"]
         # When: runner, build, test, and architecture observables are inspected.
         legs: list[tuple[str, str]] = []
         commands: list[str] = []
-        for job_name in ("send2adf", "adfinder"):
+        for job_name in ("send2adf",):
             job = jobs[job_name]
             legs.extend((resolved_runner(entry["runner"]), entry["arch"]) for entry in job["strategy"]["matrix"]["include"])
             commands.extend(step.get("run", "") for step in job["steps"])
-        # Then: three send2adf and two ADFinder legs execute native tests and inspect binaries.
+        # Then: three send2adf legs execute native tests and inspect binaries (ADFinder runs in GINNOV/ADFinder).
+        self.assertNotIn("adfinder", jobs)
         self.assertEqual(
             legs,
             [
                 ("macos-15", "arm64"),
                 ("macos-15-intel", "x86_64"),
                 ("ubuntu-24.04", "x86_64"),
-                ("macos-15", "arm64"),
-                ("macos-15-intel", "x86_64"),
             ],
         )
         self.assertNotIn("macos-latest", {runner for runner, _ in legs})
-        for command in ("cmake --preset ci", "ctest --test-dir", "xcodebuild test", "xcodebuild build -configuration Release", "readelf -h", "lipo -archs"):
+        for command in ("cmake --preset ci", "ctest --test-dir", "readelf -h", "lipo -archs"):
             self.assertTrue(any(command in script for script in commands), command)
 
-    def test_canary_identity_reaches_both_builders_only_from_adapter_outputs(self) -> None:
+    def test_canary_identity_reaches_builder_only_from_adapter_outputs(self) -> None:
         # Given: a reusable canary call has a complete identity already validated by the adapter.
         jobs = workflow_document()["jobs"]
         expected_environment = {
@@ -307,7 +306,7 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
             "EXPECTED_TRANSPORT_SHA256": "${{ needs.resolve-identity.outputs.transport_sha256 }}",
         }
         # When: parsed consumer jobs and the trusted manifest adapter are exercised.
-        for job_name in ("send2adf", "adfinder"):
+        for job_name in ("send2adf",):
             propagation_steps = [step for step in jobs[job_name]["steps"] if step.get("env", {}).get("EXPECTED_CHANNEL") == expected_environment["EXPECTED_CHANNEL"]]
             self.assertGreaterEqual(len(propagation_steps), 2, job_name)
             for step in propagation_steps:
@@ -329,7 +328,7 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
                 "EXPECTED_TRANSPORT_SHA256": "1" * 64,
             }
             generated = subprocess.run(
-                [sys.executable, str(CONTRACT_HELPER), "write-canary-manifest", str(REPOSITORY_ROOT / "Amiga/Tools/build-support/adflib/ADFlibDependency.cmake"), str(manifest)],
+                [sys.executable, str(CONTRACT_HELPER), "write-canary-manifest", str(REPOSITORY_ROOT / "build-support/adflib/ADFlibDependency.cmake"), str(manifest)],
                 env={**os.environ, **expected},
                 check=False,
                 capture_output=True,
@@ -340,7 +339,7 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
             resolved = invoke_contract(canary_environment)
             fields = dict(re.findall(r'^set\((ADFLIB_[A-Z0-9_]+) "([^"]+)"\)$', manifest.read_text(encoding="utf-8"), re.MULTILINE))
             resolved_output = canary_output.read_text(encoding="utf-8") if resolved.returncode == 0 else ""
-        # Then: trusted outputs reach both jobs, generate a complete canary identity, and force uploads off.
+        # Then: trusted outputs reach send2adf, generate a complete canary identity, and force uploads off.
         self.assertEqual(generated.returncode, 0, generated.stderr)
         self.assertEqual(fields["ADFLIB_CHANNEL"], "canary")
         self.assertEqual(fields["ADFLIB_COMMIT"], expected["EXPECTED_COMMIT"])
@@ -363,12 +362,12 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
                     "CANDIDATE_BUNDLE_SHA256": "2" * 64,
                     "COMPATIBILITY_FIXTURE": "incompatible-master",
                     "TRUSTED_SHA": "a" * 40,
-                    "WORKFLOW_REF": f"GINNOV/littlethings/.github/workflows/adflib-consumers-ci.yml@{'a' * 40}",
+                    "WORKFLOW_REF": f"GINNOV/send2adf/.github/workflows/adflib-consumers-ci.yml@{'a' * 40}",
                 }
             )
             # When: trusted routing and the CI-only compatibility preflight parse each caller.
             stable = invoke_route(base)
-            untrusted_environment = {**base, "CHANNEL": "canary", "WORKFLOW_REF": "GINNOV/littlethings/.github/workflows/adflib-consumers-ci.yml@master"}
+            untrusted_environment = {**base, "CHANNEL": "canary", "WORKFLOW_REF": "GINNOV/send2adf/.github/workflows/adflib-consumers-ci.yml@master"}
             untrusted = invoke_route(untrusted_environment)
             canary_output = root / "canary-output"
             canary_environment = {**base, "CHANNEL": "canary", "OUTPUT_FILE": str(canary_output)}
@@ -380,7 +379,7 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
                 "COMPATIBILITY_FIXTURE": "incompatible-master",
                 "CANDIDATE_REF": "a" * 40,
                 "TRUSTED_SHA": "a" * 40,
-                "WORKFLOW_REF": f"GINNOV/littlethings/.github/workflows/adflib-consumers-ci.yml@{'a' * 40}",
+                "WORKFLOW_REF": f"GINNOV/send2adf/.github/workflows/adflib-consumers-ci.yml@{'a' * 40}",
             }
             trusted_ref = invoke_route(trusted_ref_environment)
             mismatched_ref = invoke_route({**trusted_ref_environment, "CANDIDATE_REF": "b" * 40})
@@ -405,7 +404,7 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
             self.assertEqual(preflight.returncode, 2)
             self.assertIn("adflib_compatibility_fixture: incompatible-master", preflight.stderr)
             jobs = workflow_document()["jobs"]
-            for job_name in ("send2adf", "adfinder"):
+            for job_name in ("send2adf",):
                 preflights = [
                     step
                     for step in jobs[job_name]["steps"]
@@ -428,7 +427,7 @@ class ConsumerWorkflowContractTests(unittest.TestCase):
         self.assertTrue(checkout_steps)
         self.assertTrue(all(step.get("with", {}).get("persist-credentials") is False for step in checkout_steps))
         self.assertFalse(cache_saves)
-        for job_name in ("send2adf", "adfinder"):
+        for job_name in ("send2adf",):
             uploads = [step for step in jobs[job_name]["steps"] if step.get("uses", "").startswith("actions/upload-artifact@")]
             self.assertEqual(len(uploads), 1, job_name)
             self.assertEqual(uploads[0]["if"], "failure() && needs.resolve-identity.outputs.upload_failure_logs == 'true'")

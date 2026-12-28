@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 from typing import Final
 
-REPOSITORY: Final = "GINNOV/littlethings"
+REPOSITORY: Final = "GINNOV/send2adf"
 SCHEMA: Final = "adflib-automation-policy/v1"
 ENVIRONMENT: Final = "adflib-verification"
 NAMESPACE_PATTERNS: Final = (
@@ -86,7 +86,7 @@ def validate_policy_document(policy: dict[str, object]) -> None:
     if receipt["signer"] != "gi-business-adflib-authority" or not _string(receipt["signature"], "policy_signature_missing") or receipt["payload_sha256"] != policy_payload_sha256(policy):
         raise PolicyError("signed_receipt_mismatch")
     codeowners = _object(policy["codeowners"], frozenset({"paths", "owner", "blob_sha"}), "policy_codeowners_invalid")
-    if codeowners["owner"] != f"@GINNOV/{team}" or codeowners["paths"] != ["/.github/workflows/adflib-update.yml", "/Amiga/Tools/build-support/adflib/"] or not isinstance(codeowners["blob_sha"], str) or len(codeowners["blob_sha"]) != 40:
+    if codeowners["owner"] != f"@GINNOV/{team}" or codeowners["paths"] != ["/.github/workflows/adflib-update.yml", "/build-support/adflib/"] or not isinstance(codeowners["blob_sha"], str) or len(codeowners["blob_sha"]) != 40:
         raise PolicyError("codeowners_mismatch")
     app_policy = _object(policy["app"], frozenset({"id", "installation_id", "slug", "permissions"}), "policy_app_invalid")
     if not isinstance(app_policy["id"], int) or not isinstance(app_policy["installation_id"], int) or not _string(app_policy["slug"], "app_slug_invalid") or app_policy["permissions"] != APP_PERMISSIONS:

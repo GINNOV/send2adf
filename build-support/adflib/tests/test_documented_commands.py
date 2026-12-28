@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Amiga/Tools/build-support/adflib/tests/test_documented_commands.py
+# python3 build-support/adflib/tests/test_documented_commands.py
 
 from __future__ import annotations
 
@@ -19,17 +19,13 @@ from pathlib import Path
 from typing import Final
 from urllib.parse import unquote, urlparse
 
-REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[5]
+REPOSITORY_ROOT: Final = Path(__file__).resolve().parents[3]
 SUPPORT_TESTS: Final = Path(__file__).resolve().parent
 SENSITIVE_DOCUMENTS: Final = (
-    REPOSITORY_ROOT / "Amiga/Tools/send2adf/README.md",
-    REPOSITORY_ROOT / "Amiga/Tools/send2adf/docs/build_adflib.md",
-    REPOSITORY_ROOT / "Amiga/Tools/send2adf/docs/learned_lesson.md",
-    REPOSITORY_ROOT / "Amiga/Tools/send2adf/docs/releasing.md",
-    REPOSITORY_ROOT / "Amiga/Tools/ADFinder/readme.md",
-    REPOSITORY_ROOT / "Amiga/Tools/ADFinder/distribution/docs/build_adflib.md",
-    REPOSITORY_ROOT / "Amiga/Tools/ADFinder/distribution/docs/README_build_and_package.md",
-    REPOSITORY_ROOT / "content/amiga/adfinder_learnmore.md",
+    REPOSITORY_ROOT / "README.md",
+    REPOSITORY_ROOT / "docs/build_adflib.md",
+    REPOSITORY_ROOT / "docs/learned_lesson.md",
+    REPOSITORY_ROOT / "docs/releasing.md",
 )
 FORBIDDEN_ACTIVE_TEXT: Final = (
     "file2adf",
@@ -40,28 +36,14 @@ FORBIDDEN_ACTIVE_TEXT: Final = (
     "ADFlib/tree/v0.10.2",
 )
 PUBLIC_PREFIXES: Final = (
-    "layouts/",
     "docs/",
-    "content/",
-    "static/",
-    "Amiga/Tools/releases/",
-)
-ADFinder_PUBLIC_POLICY_FILES: Final = (
-    "layouts/amiga/list.html",
-    "docs/amiga/index.html",
-    "docs/amiga/adfinder_learnmore.html",
-    "docs/amiga/index.xml",
-    "docs/index.xml",
-    "content/amiga/adfinder_learnmore.md",
-    "Amiga/Tools/ADFinder/readme.md",
+    "releases/",
 )
 SEND2ADF_PUBLIC_POLICY_FILES: Final = (
-    "layouts/amiga/list.html",
-    "docs/amiga/index.html",
-    "Amiga/Tools/send2adf/README.md",
+    "README.md",
 )
 CASE_COMMANDS: Final = {
-    "bad-hash": [sys.executable, str(REPOSITORY_ROOT / "Amiga/Tools/send2adf/tests/test_build_contract.py"), "--case", "bad-hash"],
+    "bad-hash": [sys.executable, str(REPOSITORY_ROOT / "tests/test_build_contract.py"), "--case", "bad-hash"],
     "consumer-incompatible-canary": [sys.executable, str(SUPPORT_TESTS / "test_canary_workflow.py"), "--case", "incompatible-master"],
     "manifest-rollback": [sys.executable, str(SUPPORT_TESTS / "test_update_workflow.py"), "--case", "stable-bootstrap-rollback"],
     "supervisor-missing": [sys.executable, str(SUPPORT_TESTS / "test_final_verification_driver.py"), "--case", "copied-supervisor-binary"],
@@ -86,7 +68,7 @@ def audit_public_binary_targets(
     compliant_targets: set[str] = set()
     for url in urls:
         match = re.search(
-            r"/GINNOV/littlethings/(?:raw|blob)/master/(.+)$",
+            r"/GINNOV/send2adf/(?:raw|blob)/master/(.+)$",
             urlparse(url).path,
         )
         if match is None:
@@ -132,10 +114,7 @@ class DocumentedContractTests(unittest.TestCase):
             path
             for path in tracked
             if path.startswith(PUBLIC_PREFIXES)
-            or path in (
-                "Amiga/Tools/ADFinder/readme.md",
-                "Amiga/Tools/send2adf/README.md",
-            )
+            or path == "README.md"
         ]
         public_text: dict[str, str] = {}
         for relative in public_paths:
@@ -174,15 +153,6 @@ class DocumentedContractTests(unittest.TestCase):
             and path not in compliant_targets
         ]
         # When: the no-release policy is parsed semantically across source and generated output.
-        policy_missing = [
-            relative
-            for relative in ADFinder_PUBLIC_POLICY_FILES
-            if not re.search(
-                r"(?:downloads?|release).{0,160}(?:paused|disabled|unavailable|pending|no replacement)",
-                re.sub(r"\s+", " ", public_text.get(relative, "")),
-                flags=re.IGNORECASE,
-            )
-        ]
         send2adf_policy_missing = [
             relative
             for relative in SEND2ADF_PUBLIC_POLICY_FILES
@@ -197,14 +167,12 @@ class DocumentedContractTests(unittest.TestCase):
         self.assertTrue(set(gated_enclosure_urls).issubset(direct_binary_urls))
         self.assertEqual(active_version_claims, [])
         self.assertEqual(unpublished_gated_binaries, [])
-        self.assertEqual(policy_missing, [])
         self.assertEqual(send2adf_policy_missing, [])
 
     def test_marked_fenced_commands_execute_from_repository_root(self) -> None:
-        # Given: each consumer publishes a marked, fenced local command.
+        # Given: send2adf publishes a marked, fenced local command.
         documents = (
-            REPOSITORY_ROOT / "Amiga/Tools/send2adf/README.md",
-            REPOSITORY_ROOT / "Amiga/Tools/ADFinder/readme.md",
+            REPOSITORY_ROOT / "README.md",
         )
         commands = []
         for document in documents:
@@ -228,12 +196,12 @@ class DocumentedContractTests(unittest.TestCase):
             )
             for command in commands
         ]
-        # Then: both consumer commands exist and exit successfully.
-        self.assertEqual(len(results), 2)
-        self.assertEqual([result.returncode for result in results], [0, 0])
+        # Then: the documented command exists and exits successfully.
+        self.assertEqual(len(results), 1)
+        self.assertEqual([result.returncode for result in results], [0])
 
     def test_public_documentation_has_no_unshipped_download_or_legacy_dependency_path(self) -> None:
-        # Given: every user-facing build, usage, and download document in both consumers.
+        # Given: every user-facing build, usage, and download document in send2adf.
         combined = "\n".join(path.read_text(encoding="utf-8") for path in SENSITIVE_DOCUMENTS)
         # When: retired commands, paths, identities, and unpublished asset names are audited.
         found = [token for token in FORBIDDEN_ACTIVE_TEXT if token in combined]
@@ -244,7 +212,7 @@ class DocumentedContractTests(unittest.TestCase):
         # Given: a future release URL with exact checksum and nonempty corresponding source.
         with tempfile.TemporaryDirectory() as temporary_directory:
             root = Path(temporary_directory)
-            relative = "Amiga/Tools/releases/send2adf-1.5.0.zip"
+            relative = "releases/send2adf-1.5.0.zip"
             binary = root / relative
             binary.parent.mkdir(parents=True)
             binary.write_bytes(b"verified send2adf release bytes")
@@ -255,7 +223,7 @@ class DocumentedContractTests(unittest.TestCase):
             (binary.parent / "SHA256SUMS").write_text(
                 f"{digest}  {binary.name}\n", encoding="utf-8"
             )
-            url = f"https://github.com/GINNOV/littlethings/raw/master/{relative}"
+            url = f"https://github.com/GINNOV/send2adf/raw/master/{relative}"
             # When: the semantic target audit evaluates the candidate.
             failures, compliant = audit_public_binary_targets([url], root)
         # Then: compliant publication is allowed instead of frozen out by absence checks.
@@ -264,7 +232,7 @@ class DocumentedContractTests(unittest.TestCase):
 
     def test_migration_fixture_routes_both_consumers_and_preserves_manifest(self) -> None:
         # Given: the approved stable-upgrade fixture and immutable production manifest bytes.
-        manifest = REPOSITORY_ROOT / "Amiga/Tools/build-support/adflib/ADFlibDependency.cmake"
+        manifest = REPOSITORY_ROOT / "build-support/adflib/ADFlibDependency.cmake"
         before = hashlib.sha256(manifest.read_bytes()).digest()
         # When: the coordinator runs the complete local stable migration transaction.
         result = subprocess.run(
@@ -280,7 +248,7 @@ class DocumentedContractTests(unittest.TestCase):
 
     def test_recovery_commands_fail_closed_without_mutating_manifest(self) -> None:
         # Given: each documented dependency, canary, rollback, and supervisor failure.
-        manifest = REPOSITORY_ROOT / "Amiga/Tools/build-support/adflib/ADFlibDependency.cmake"
+        manifest = REPOSITORY_ROOT / "build-support/adflib/ADFlibDependency.cmake"
         before = hashlib.sha256(manifest.read_bytes()).digest()
         # When: the named local recovery scenarios execute through their real CLIs.
         for case in CASE_COMMANDS:

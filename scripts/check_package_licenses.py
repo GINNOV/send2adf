@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Tools/send2adf/scripts/check_package_licenses.py <package-tree>
+# python3 scripts/check_package_licenses.py <package-tree>
 
 from __future__ import annotations
 
@@ -233,7 +233,7 @@ def validate_corresponding_source(root: Path, provenance: JsonMap) -> None:
     if {adflib_path} != inventory_by_kind.get("adflib-source", set()):
         raise ContractError("ADFlib source inventory mismatch")
     validate_packaging_materials(source_root)
-    identity = load_identity(source_root / "Tools/build-support/adflib/ADFlibDependency.cmake")
+    identity = load_identity(source_root / "build-support/adflib/ADFlibDependency.cmake")
     identities = (
         (require_hex(adflib, "commit", HEX_40), require_hex(provenance, "adflib_commit", HEX_40), identity.commit),
         (require_hex(adflib, "tree_sha", HEX_40), require_hex(provenance, "adflib_tree_sha", HEX_40), identity.tree_sha),
@@ -305,7 +305,7 @@ def check_package(root: Path) -> None:
         raise ContractError("third-party notice mismatch")
     validate_notice_policy(
         repository_notice,
-        Path(__file__).resolve().parents[2] / "build-support/adflib/ADFlibDependency.cmake",
+        Path(__file__).resolve().parents[1] / "build-support/adflib/ADFlibDependency.cmake",
     )
     validate_required_notices(root)
     provenance = load_json(root / "provenance.json")

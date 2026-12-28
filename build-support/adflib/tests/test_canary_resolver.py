@@ -4,7 +4,7 @@
 # dependencies = []
 # ///
 # ─── How to run ───
-# python3 Amiga/Tools/build-support/adflib/tests/test_canary_resolver.py
+# python3 build-support/adflib/tests/test_canary_resolver.py
 
 from __future__ import annotations
 

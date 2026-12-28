@@ -66,7 +66,7 @@ class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
 
 def _request(api_base: str, endpoint: str) -> bytes:
     url = f"{api_base.rstrip('/')}{endpoint}"
-    request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "littlethings-adflib-updater/1"})
+    request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "send2adf-adflib-updater/1"})
     try:
         with urllib.request.build_opener(NoRedirectHandler()).open(request, timeout=60) as response:
             return response.read()

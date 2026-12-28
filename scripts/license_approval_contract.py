@@ -128,9 +128,9 @@ def validate_approval(root: Path, provenance: JsonMap) -> None:
     }
     if set(receipt) != expected_keys:
         raise ApprovalContractError("invalid post-merge receipt shape")
-    if receipt.get("schema_version") != 1 or receipt.get("repository") != "GINNOV/littlethings":
+    if receipt.get("schema_version") != 1 or receipt.get("repository") != "GINNOV/send2adf":
         raise ApprovalContractError("invalid post-merge receipt identity")
-    if receipt.get("ledger_path") != "Amiga/Tools/build-support/adflib/ADFlibLicenseApprovals.json":
+    if receipt.get("ledger_path") != "build-support/adflib/ADFlibLicenseApprovals.json":
         raise ApprovalContractError("invalid post-merge receipt ledger path")
     require_hex(receipt, "merge_commit", HEX_40)
     if receipt.get("approved_tree_contains_exact_ledger") is not True:

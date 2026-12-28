@@ -10,7 +10,7 @@ canary runs are prohibited from producing release artifacts.
 
 The protected release must stop before packaging unless tests passed and the
 exact ADFlib commit/license inventory has an approved entry in
-`Tools/build-support/adflib/ADFlibLicenseApprovals.json`. A separate
+`build-support/adflib/ADFlibLicenseApprovals.json`. A separate
 post-merge receipt must bind the merge commit, exact ledger bytes, and approval
 entry digest. Repository structure, fixtures, or executor judgment never
 substitute for human/legal sign-off.
@@ -51,7 +51,7 @@ contains the four archive digests in sorted filename order.
 Before upload, extract each candidate into a private directory and run:
 
 ```sh
-python3 Tools/send2adf/scripts/check_package_licenses.py <package-tree>
+python3 scripts/check_package_licenses.py <package-tree>
 ```
 
 Success is exactly exit 0 with `license_inventory_ok`. Any missing notice,
@@ -78,9 +78,9 @@ archives. There is no `--triplet` shortcut: local maintainers must use the same
 separated authority boundaries as CI.
 
 For a local, non-publishing end-to-end drill, run
-`python3 Amiga/Tools/send2adf/tests/test_release_pipeline.py --case
+`python3 tests/test_release_pipeline.py --case
 local-success --output "$PWD/.artifacts/release-dry-run"`, then
-`python3 Amiga/Tools/send2adf/scripts/verify_release.py --directory
+`python3 scripts/verify_release.py --directory
 "$PWD/.artifacts/release-dry-run" --native-archive
 send2adf-1.5.0-macos-arm64.tar.gz`. The binary observable is
 `release_inventory_ok`. The fixture proves deterministic construction and

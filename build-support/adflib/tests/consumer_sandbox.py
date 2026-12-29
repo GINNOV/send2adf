@@ -64,13 +64,44 @@ def sanitized_environment(home: Path, mode: str) -> dict[str, str]:
     }
 
 
-def secure_root(root: Path) -> None:
-    try:
-        os.chown(root, 0, 0)
-        os.chmod(root, 0o555)
-    except OSError as error:
-        if error.errno != errno.EROFS or not os.statvfs(root).f_flag & os.ST_RDONLY:
-            raise
+def ensure_traversable_ancestors(*roots: Path) -> None:
+    seen: set[Path] = set()
+    for root in roots:
+        for ancestor in root.parents:
+            if ancestor == Path("/") or ancestor in seen:
+                continue
+            seen.add(ancestor)
+            mode = stat.S_IMODE(ancestor.stat().st_mode)
+            if not (mode & 0o001):
+                try:
+                    os.chmod(ancestor, mode | 0o001)
+                except OSError as error:
+                    if error.errno not in (errno.EROFS, errno.EPERM):
+                        raise
+
+
+def secure_root(root: Path, *, recursive_readable: bool = False) -> None:
+    def lock_entry(path: Path, is_dir: bool) -> None:
+        st = path.lstat()
+        if stat.S_ISLNK(st.st_mode):
+            return
+        mode = 0o555 if (is_dir or bool(st.st_mode & 0o111)) else 0o444
+        try:
+            if os.geteuid() == 0:
+                os.chown(path, 0, 0)
+            os.chmod(path, mode)
+        except OSError as error:
+            if error.errno != errno.EROFS or not os.statvfs(path).f_flag & os.ST_RDONLY:
+                raise
+
+    if recursive_readable:
+        for current, dirs, files in os.walk(root, topdown=False, followlinks=False):
+            current_path = Path(current)
+            for name in files:
+                lock_entry(current_path / name, is_dir=False)
+            for name in dirs:
+                lock_entry(current_path / name, is_dir=True)
+    lock_entry(root, is_dir=True)
 
 
 def macos_command(command: list[str], trusted: Path, source: Path, cache: Path, build: Path, home: Path) -> tuple[list[str], str, tempfile.TemporaryDirectory[str]]:
@@ -92,8 +123,10 @@ def macos_command(command: list[str], trusted: Path, source: Path, cache: Path, 
     mode = "darwin-seatbelt"
     if os.geteuid() == 0:
         nobody = pwd.getpwnam("nobody")
-        for root in (trusted, source, cache):
-            secure_root(root)
+        ensure_traversable_ancestors(trusted, source, cache, build, home)
+        secure_root(trusted)
+        secure_root(source)
+        secure_root(cache, recursive_readable=True)
         for root in (build, home):
             os.chown(root, nobody.pw_uid, nobody.pw_gid)
             os.chmod(root, 0o700)
@@ -106,8 +139,10 @@ def linux_command(command: list[str], trusted: Path, source: Path, cache: Path, 
     if os.geteuid() != 0:
         raise SandboxError("linux_root_broker_required")
     nobody = pwd.getpwnam("nobody")
-    for root in (trusted, source, cache):
-        secure_root(root)
+    ensure_traversable_ancestors(trusted, source, cache, build, home)
+    secure_root(trusted)
+    secure_root(source)
+    secure_root(cache, recursive_readable=True)
     for root in (build, home):
         os.chown(root, nobody.pw_uid, nobody.pw_gid)
         os.chmod(root, 0o700)

@@ -152,6 +152,7 @@ def linux_command(command: list[str], trusted: Path, source: Path, cache: Path, 
         os.chmod(root, 0o700)
     namespace_script = (
         "mount --bind / / && mount -o remount,bind,ro / && "
+        "mount -t tmpfs -o mode=1777,size=256m tmpfs /tmp && "
         "mount --bind \"$1\" \"$1\" && mount -o remount,bind,rw \"$1\" && "
         "mount --bind \"$2\" \"$2\" && mount -o remount,bind,rw \"$2\" && "
         f"shift 2 && exec setpriv --reuid={nobody.pw_uid} --regid={nobody.pw_gid} --clear-groups \"$@\""

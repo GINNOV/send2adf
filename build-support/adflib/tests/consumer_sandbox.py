@@ -81,11 +81,15 @@ def ensure_traversable_ancestors(*roots: Path) -> None:
 
 
 def secure_root(root: Path, *, recursive_readable: bool = False) -> None:
-    def lock_entry(path: Path, is_dir: bool) -> None:
+    def lock_entry(path: Path, is_dir: bool, *, preserve_owner_write: bool = False) -> None:
         st = path.lstat()
         if stat.S_ISLNK(st.st_mode):
             return
-        mode = 0o555 if (is_dir or bool(st.st_mode & 0o111)) else 0o444
+        is_exec = is_dir or bool(st.st_mode & 0o111)
+        if preserve_owner_write:
+            mode = 0o755 if is_exec else 0o644
+        else:
+            mode = 0o555 if is_exec else 0o444
         try:
             if os.geteuid() == 0:
                 os.chown(path, 0, 0)
@@ -98,9 +102,9 @@ def secure_root(root: Path, *, recursive_readable: bool = False) -> None:
         for current, dirs, files in os.walk(root, topdown=False, followlinks=False):
             current_path = Path(current)
             for name in files:
-                lock_entry(current_path / name, is_dir=False)
+                lock_entry(current_path / name, is_dir=False, preserve_owner_write=True)
             for name in dirs:
-                lock_entry(current_path / name, is_dir=True)
+                lock_entry(current_path / name, is_dir=True, preserve_owner_write=True)
     lock_entry(root, is_dir=True)
 
 

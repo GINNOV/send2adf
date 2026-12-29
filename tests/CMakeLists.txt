@@ -24,14 +24,16 @@ add_test(
             --source "${CMAKE_SOURCE_DIR}"
             --pristine "${SEND2ADF_ADFLIB_PRISTINE_ROOT}"
 )
-add_test(
-    NAME warm_cache_provenance
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_build_contract.py"
-            --case warm-cache-provenance
-            --source "${CMAKE_SOURCE_DIR}"
-            --binary "$<TARGET_FILE:send2adf>"
-            --manifest "${SEND2ADF_ADFLIB_MANIFEST}"
-)
+if(NOT FETCHCONTENT_FULLY_DISCONNECTED)
+    add_test(
+        NAME warm_cache_provenance
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test_build_contract.py"
+                --case warm-cache-provenance
+                --source "${CMAKE_SOURCE_DIR}"
+                --binary "$<TARGET_FILE:send2adf>"
+                --manifest "${SEND2ADF_ADFLIB_MANIFEST}"
+    )
+endif()
 add_test(
     NAME canonical_archive
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/build-support/adflib/tests/test_canonical_archive.py"

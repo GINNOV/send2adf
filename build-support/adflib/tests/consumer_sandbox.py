@@ -72,9 +72,9 @@ def ensure_traversable_ancestors(*roots: Path) -> None:
                 continue
             seen.add(ancestor)
             mode = stat.S_IMODE(ancestor.stat().st_mode)
-            if not (mode & 0o001):
+            if (mode & 0o005) != 0o005:
                 try:
-                    os.chmod(ancestor, mode | 0o001)
+                    os.chmod(ancestor, mode | 0o005)
                 except OSError as error:
                     if error.errno not in (errno.EROFS, errno.EPERM):
                         raise

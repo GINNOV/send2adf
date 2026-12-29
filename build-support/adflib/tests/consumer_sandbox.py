@@ -118,6 +118,7 @@ def macos_command(command: list[str], trusted: Path, source: Path, cache: Path, 
         "(deny file-write*)\n"
         f'(allow file-write* (subpath "{build}"))\n'
         f'(allow file-write* (subpath "{home}"))\n'
+        '(allow file-write* (regex #"^/private/tmp/send2adf-spool\\."))\n'
         "(allow file-write-data (literal \"/dev/null\"))\n",
         encoding="utf-8",
     )
@@ -131,9 +132,10 @@ def macos_command(command: list[str], trusted: Path, source: Path, cache: Path, 
         secure_root(trusted)
         secure_root(source)
         secure_root(cache, recursive_readable=True)
-        for root in (build, home):
-            os.chown(root, nobody.pw_uid, nobody.pw_gid)
-            os.chmod(root, 0o700)
+        os.chown(build, nobody.pw_uid, nobody.pw_gid)
+        os.chmod(build, 0o755)
+        os.chown(home, nobody.pw_uid, nobody.pw_gid)
+        os.chmod(home, 0o700)
         prefix = ["/usr/bin/sudo", "-n", "-u", "nobody", "/usr/bin/sandbox-exec", "-f", str(profile)]
         mode = "darwin-seatbelt-distinct-uid"
     return [*prefix, "/usr/bin/env", "-i", *command], mode, temporary
@@ -147,9 +149,10 @@ def linux_command(command: list[str], trusted: Path, source: Path, cache: Path, 
     secure_root(trusted)
     secure_root(source)
     secure_root(cache, recursive_readable=True)
-    for root in (build, home):
-        os.chown(root, nobody.pw_uid, nobody.pw_gid)
-        os.chmod(root, 0o700)
+    os.chown(build, nobody.pw_uid, nobody.pw_gid)
+    os.chmod(build, 0o755)
+    os.chown(home, nobody.pw_uid, nobody.pw_gid)
+    os.chmod(home, 0o700)
     namespace_script = (
         "mount --bind / / && mount -o remount,bind,ro / && "
         "mount -t tmpfs -o mode=1777,size=256m tmpfs /tmp && "
